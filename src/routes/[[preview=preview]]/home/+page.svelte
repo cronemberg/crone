@@ -4,7 +4,6 @@
 
     export let data;
 
-    // Criamos a reatividade para o idioma que veio do servidor
     $: lang = data.lang || 'en-us';
 </script>
 

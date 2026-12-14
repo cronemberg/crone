@@ -11,6 +11,17 @@ type LportfolioDocumentDataSlicesSlice =
 	| ImageBlockSlice;
 
 /**
+ * Item in *LPortfolio → Project Tabs*
+ */
+export interface LportfolioDocumentDataProjectTabsItem {
+	tab_label_en: prismic.KeyTextField;
+	tab_label_pt: prismic.KeyTextField;
+	content: prismic.RichTextField;
+	image: prismic.ImageField<never>;
+	video_url: prismic.LinkField;
+}
+
+/**
  * Content for LPortfolio documents
  */
 interface LportfolioDocumentData {
@@ -57,6 +68,15 @@ interface LportfolioDocumentData {
 	 * - **Documentation**: https://prismic.io/docs/field#key-text
 	 */
 	position: prismic.KeyTextField;
+
+	/**
+	 * Project Tabs field in *LPortfolio*
+	 *
+	 * - **Field Type**: Group
+	 * - **API ID Path**: lportfolio.project_tabs[]
+	 * - **Tab**: Main
+	 */
+	project_tabs: prismic.GroupField<Simplify<LportfolioDocumentDataProjectTabsItem>>;
 
 	/**
 	 * Slice Zone field in *LPortfolio*

@@ -10,8 +10,8 @@
     export let position: [number, number, number] = [0, 0, 0];
     export let rate = 0.5;
     export let scale: [number, number, number] = [1, 1, 1];
-    
     export let forcedInteraction = false;
+    export let autoCycle = true;
 
     let geometry: THREE.BufferGeometry | null = null;
     let customMaterial: THREE.Material | THREE.Material[] | null = null;
@@ -52,6 +52,7 @@
 
     // --- TIMER COM PROTEÇÃO DE ABA ---
     onMount(() => {
+        if (!autoCycle) return;
         const interval = setInterval(() => {
             // Impede a execução se a aba do navegador não estiver ativa
             if (document.hidden) return;

@@ -5,7 +5,7 @@ export async function load({ fetch, cookies }) {
     
     // 1. A FONTE DA VERDADE: Lemos o cookie 'lang'. 
     // Se não existir (primeiro acesso), usamos 'en-us'.
-    const lang = cookies.get('lang') || 'en-us';
+    const lang = cookies.get('lang') === 'pt-br' ? 'pt-br' : 'en-us';
 
     let settings;
 

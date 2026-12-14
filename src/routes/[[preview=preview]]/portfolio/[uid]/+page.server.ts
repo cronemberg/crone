@@ -5,7 +5,7 @@ export async function load({ fetch, cookies, params }: any) {
     const client = createClient({ fetch, cookies });
     
     // Lemos o idioma do cookie
-    const lang = cookies.get('lang') || 'en-us';
+    const lang = cookies.get('lang') === 'pt-br' ? 'pt-br' : 'en-us';
 
     try {
         const page = await client.getByUID('lportfolio', params.uid, { lang });
@@ -27,7 +27,7 @@ export async function load({ fetch, cookies, params }: any) {
             page,
             slices: page.data.slices,
             title: page.data.meta_title || page.data.title,
-            lang: 'en-us'
+            lang
         };
     }
 }

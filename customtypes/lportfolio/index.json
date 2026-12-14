@@ -41,6 +41,56 @@
 					"placeholder": ""
 				}
 			},
+			"project_tabs": {
+				"type": "Group",
+				"config": {
+					"label": "Project Tabs",
+					"repeat": true,
+					"fields": {
+						"tab_label_en": {
+							"type": "Text",
+							"config": {
+								"label": "Tab Label (English)",
+								"placeholder": "Outcome"
+							}
+						},
+						"tab_label_pt": {
+							"type": "Text",
+							"config": {
+								"label": "Tab Label (Portuguese)",
+								"placeholder": "Resultado"
+							}
+						},
+						"content": {
+							"type": "StructuredText",
+							"config": {
+								"label": "Content",
+								"placeholder": "",
+								"allowTargetBlank": true,
+								"multi": "paragraph,preformatted,heading1,heading2,heading3,strong,em,hyperlink,embed,list-item",
+								"labels": ["codespan"]
+							}
+						},
+						"image": {
+							"type": "Image",
+							"config": {
+								"label": "Image",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"video_url": {
+							"type": "Link",
+							"config": {
+								"label": "Video URL",
+								"placeholder": "YouTube or Vimeo URL",
+								"allowTargetBlank": true,
+								"select": null
+							}
+						}
+					}
+				}
+			},
 			"slices": {
 				"type": "Slices",
 				"fieldset": "Slice Zone",

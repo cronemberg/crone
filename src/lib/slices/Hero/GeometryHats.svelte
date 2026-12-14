@@ -12,6 +12,7 @@
     let customMaterial: THREE.Material | THREE.Material[] | null = null;
     export let rate = 0.5;
     export let scale: [number, number, number] = [1, 1, 1];
+    export let autoCycle = true;
 
     let modelGroup: THREE.Group = new THREE.Group();
     let meshRef: THREE.Mesh;
@@ -49,6 +50,7 @@
 
     // --- TIMER DE 3 SEGUNDOS COM PROTEÇÃO DE ABA ---
     onMount(() => {
+        if (!autoCycle) return;
         const interval = setInterval(() => {
             // Impede a execução se a aba do navegador não estiver ativa
             if (document.hidden) return;

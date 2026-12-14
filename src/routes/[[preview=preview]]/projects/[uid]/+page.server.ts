@@ -4,7 +4,7 @@ export async function load({ fetch, cookies, params }) {
     const client = createClient({ fetch, cookies });
     
     // MUDANÇA: Agora ele pega o idioma que o seu botão salvou no cookie
-    const lang = cookies.get('lang') || 'en-us';
+    const lang = cookies.get('lang') === 'pt-br' ? 'pt-br' : 'en-us';
 
     try {
         const page = await client.getByUID('projects', params.uid, { lang });
@@ -22,7 +22,7 @@ export async function load({ fetch, cookies, params }) {
         return {
             page,
             title: page.data.title,
-            lang: 'en-us'
+            lang
         };
     }
 }

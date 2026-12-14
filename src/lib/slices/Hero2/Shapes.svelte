@@ -7,6 +7,8 @@
     import GeometryFaces from "../Hero/GeometryFaces.svelte";
     import GeometryHats from "../Hero/GeometryHats.svelte";
 
+    export let autoCycle = true;
+
     interactivity();
     transitions();
 </script>
@@ -28,10 +30,12 @@
     position={[0,0,0]} 
     rate={0.3} 
     scale={[3.3,13,3.2]} 
+    {autoCycle}
 />
 
 <GeometryHats 
     position={[-1,0.8,0]} 
     rate={0.6} 
     scale={[1,1,1]} 
+    {autoCycle}
 />

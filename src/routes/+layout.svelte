@@ -34,9 +34,8 @@
     <meta name="twitter:image" content={$page.data.meta_image || defaultImage} />
 </svelte:head>
 
-<Header settings={data.settings} />
-
-<div class="relative overflow-x-hidden min-h-screen flex flex-col">
+<div class="relative overflow-x-clip min-h-screen flex flex-col">
+    <Header settings={data.settings} />
 
     <main class="relative z-10 flex-grow">
         <slot />
