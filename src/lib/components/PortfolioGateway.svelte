@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+	import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 	import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 	import {
 		GATEWAY_CROWN,
@@ -365,6 +366,9 @@
 
 		if (renderer) {
 			const loader = new GLTFLoader();
+			const dracoLoader = new DRACOLoader();
+			dracoLoader.setDecoderPath('https://www.gstatic.com' + '/draco/versioned/decoders/1.5.7/');
+			loader.setDRACOLoader(dracoLoader);
 			loader.setMeshoptDecoder(MeshoptDecoder);
 			const destinations = GATEWAY_DESTINATIONS;
 			const crownPromise = loader.loadAsync(GATEWAY_CROWN.model).then((gltf) => {

@@ -3,6 +3,7 @@
     import { Float, createTransition } from '@threlte/extras';
     import * as THREE from 'three';
     import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+    import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
     import gsap from 'gsap';
     import { elasticOut } from 'svelte/easing';
     import { onMount } from 'svelte';
@@ -78,6 +79,9 @@
 
         const randomGLB = getRandomGLB();
         const loader = new GLTFLoader();
+        const dracoLoader = new DRACOLoader();
+		dracoLoader.setDecoderPath('https://www.gstatic.com' + '/draco/versioned/decoders/1.5.7/');
+		loader.setDRACOLoader(dracoLoader);
 
         loader.load(randomGLB, (gltf) => {
             const loadedMesh = gltf.scene.children[0] as THREE.Mesh;
@@ -137,6 +141,9 @@
     // Carregamento inicial do modelo
     if (isBrowser) {
         const loader = new GLTFLoader();
+        const dracoLoader = new DRACOLoader();
+		dracoLoader.setDecoderPath('https://www.gstatic.com' + '/draco/versioned/decoders/1.5.7/');
+		loader.setDRACOLoader(dracoLoader);
         loader.load('/models/Hair.glb', (gltf) => {
             const loadedMesh = gltf.scene.children[0] as THREE.Mesh;
             geometry = loadedMesh.geometry;
