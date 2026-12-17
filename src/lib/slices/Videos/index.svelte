@@ -5,31 +5,48 @@
 
 	export let slice: Content.VideosSlice;
 
-	const videoId = slice.primary.youtube_video_id;
-	const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-	const captionText = slice.primary.caption ? asText(slice.primary.caption) : 'YouTube Video';
+	// Pega o valor bruto que você colou no Prismic (pode ser só o ID ou o link completo)
+	$: rawInput = (slice.primary.youtube_video_id || '').trim();
+
+	// 1. Detecta automaticamente se o link contém /shorts/
+	$: isShort = rawInput.includes('/shorts/');
+
+	// 2. Extrai apenas o ID limpo, seja de link normal, link /shorts/ ou ID direto
+	function extractYouTubeId(input: string): string {
+		if (!input) return '';
+		const match = input.match(
+			/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+		);
+		return match ? match[1] : input;
+	}
+
+		$: videoId = extractYouTubeId(rawInput);
+	$: embedUrl = `https://youtube.com{videoId}`;
+	$: watchUrl = isShort
+		? `https://youtube.com{videoId}`
+		: `https://youtube.com{videoId}`;
+	$: captionText = slice.primary.caption ? asText(slice.primary.caption) : 'YouTube Video';
 </script>
 
-<section 
+<section
 	class="youtube-video-slice"
-	data-slice-type={slice.slice_type} 
+	class:is-vertical={isShort}
+	data-slice-type={slice.slice_type}
 	data-slice-variation={slice.variation}
 >
 	<div class="video-container">
 		<div class="video-wrapper">
-			{#if slice.primary.thumbnail_override.url}
-				<a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer">
-					<img 
-						src={slice.primary.thumbnail_override.url} 
-						alt={captionText} 
-					/>
+			{#if slice.primary.thumbnail_override?.url}
+				<a href={watchUrl} target="_blank" rel="noopener noreferrer">
+					<img src={slice.primary.thumbnail_override.url} alt={captionText} />
 				</a>
 			{:else}
 				<div class="responsive-iframe">
-					<iframe 
-						src={embedUrl} 
+					<iframe
+						src={embedUrl}
 						title={captionText}
 						frameborder="0"
+						allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
 						allowfullscreen
 					></iframe>
 				</div>
@@ -48,29 +65,37 @@
 	.youtube-video-slice {
 		text-align: center;
 		margin: 2rem 0;
-		padding: 0 1rem; /* Evita que o vídeo encoste nas bordas em telas menores */
+		padding: 0 1rem;
 	}
 
 	.video-container {
 		display: inline-block;
 		text-align: left;
-		width: 100%;  /* Faz o vídeo crescer proporcionalmente */
-		max-width: 700px;  /* Aumenta o limite máximo */
+		width: 100%;
+		max-width: 700px;
 		margin: 0 auto;
+	}
+
+	/* Quando o link tiver /shorts/, reduz a largura e muda para vertical */
+	.youtube-video-slice.is-vertical .video-container {
+		max-width: 360px;
 	}
 
 	.video-wrapper iframe,
 	.video-wrapper img {
 		border-radius: 10px;
 		display: block;
-		width: 100%;  /* Ocupa o máximo de largura possível */
+		width: 100%;
 	}
 
-	/* Mantém o aspect ratio correto */
 	.responsive-iframe iframe {
 		aspect-ratio: 16 / 9;
 		width: 100%;
 		height: auto;
+	}
+
+	.youtube-video-slice.is-vertical .responsive-iframe iframe {
+		aspect-ratio: 9 / 16;
 	}
 
 	.caption {
@@ -81,12 +106,5 @@
 
 	.caption :global(p) {
 		margin: 0;
-	}
-
-	/* Vídeos verticais (como Shorts) */
-	@media (max-width: 334px) {
-		.responsive-iframe iframe {
-			aspect-ratio: 9 / 16;
-		}
 	}
 </style>

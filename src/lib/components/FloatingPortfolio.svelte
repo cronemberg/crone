@@ -294,6 +294,23 @@
 		return Boolean(getTikTokDetails(value));
 	}
 
+	function isPortraitVideo(value: string) {
+		if (isTikTokVideo(value)) return true;
+		try {
+			const url = new URL(value);
+			const hostname = url.hostname.toLowerCase();
+			return (
+				(hostname === 'youtube.com' ||
+					hostname.endsWith('.youtube.com') ||
+					hostname.endsWith('youtube-nocookie.com')) &&
+				url.pathname.startsWith('/shorts/')
+			);
+		} catch {
+			return false;
+		}
+	}
+
+
 	function getTikTokDetails(value: string) {
 		try {
 			const url = new URL(value);
@@ -1462,8 +1479,10 @@
 												activeProjectTab.videoUrls.length ||
 												activeProjectTab.tiktokVideos.length
 										)}
-										class:with-tiktoks={activeProjectTab.tiktokVideos.length > 0}
-										class:with-multiple-tiktoks={activeProjectTab.tiktokVideos.length > 1}
+										class:with-tiktoks={activeProjectTab.tiktokVideos.length > 0 ||
+											activeProjectTab.videoUrls.some(isPortraitVideo)}
+										class:with-multiple-tiktoks={activeProjectTab.tiktokVideos.length > 1 ||
+											activeProjectTab.videoUrls.filter(isPortraitVideo).length > 1}
 									>
 										{#if activeProjectTab.images.length || activeProjectTab.videoUrls.length || activeProjectTab.tiktokVideos.length}
 											<div class="project-tab-media">
@@ -1473,33 +1492,46 @@
 														{#if image.alt}<figcaption>{image.alt}</figcaption>{/if}
 													</figure>
 												{/each}
-												{#each activeProjectTab.videoUrls as videoUrl, videoIndex (`${videoUrl}-${videoIndex}`)}
-													{@const tiktokVideo = getTikTokDetails(videoUrl)}
-													{@const videoEmbedUrl = tiktokVideo ? '' : getVideoEmbedUrl(videoUrl)}
-													<div class="project-tab-video">
-														{#if tiktokVideo}
-															<p class="coming-soon">
-																{isPortuguese
-																	? 'Use os campos TikTok separados desta aba para este vídeo.'
-																	: 'Use this tab’s separate TikTok fields for this video.'}
-															</p>
-														{:else if videoEmbedUrl}
-															<iframe
-																src={videoEmbedUrl}
-																title={`${activeProjectTabLabels[activeProjectTabIndex]} video ${videoIndex + 1}`}
-																loading="lazy"
-																allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-																allowfullscreen
-															></iframe>
-														{:else}
-															<p class="coming-soon">
-																{isPortuguese
-																	? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
-																	: 'Invalid video URL. Use YouTube or Vimeo.'}
-															</p>
-														{/if}
+												{#if activeProjectTab.videoUrls.length}
+													{@const hasMultiplePortraitVideos =
+														activeProjectTab.videoUrls.filter(isPortraitVideo).length > 1}
+													<div
+														class="project-tab-videos-group"
+														class:project-tab-tiktok-row={hasMultiplePortraitVideos}
+													>
+														{#each activeProjectTab.videoUrls as videoUrl, videoIndex (`${videoUrl}-${videoIndex}`)}
+															{@const tiktokVideo = getTikTokDetails(videoUrl)}
+															{@const videoEmbedUrl = tiktokVideo ? '' : getVideoEmbedUrl(videoUrl)}
+															{@const portrait = isPortraitVideo(videoUrl)}
+															<div
+																class="project-tab-video"
+																class:portrait-video={portrait}
+															>
+																{#if tiktokVideo}
+																	<p class="coming-soon">
+																		{isPortuguese
+																			? 'Use os campos TikTok separados desta aba para este vídeo.'
+																			: 'Use this tab’s separate TikTok fields for this video.'}
+																	</p>
+																{:else if videoEmbedUrl}
+																	<iframe
+																		src={videoEmbedUrl}
+																		title={`${activeProjectTabLabels[activeProjectTabIndex]} video ${videoIndex + 1}`}
+																		loading="lazy"
+																		allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+																		allowfullscreen
+																	></iframe>
+																{:else}
+																	<p class="coming-soon">
+																		{isPortuguese
+																			? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
+																			: 'Invalid video URL. Use YouTube or Vimeo.'}
+																	</p>
+																{/if}
+															</div>
+														{/each}
 													</div>
-												{/each}
+												{/if}
 												{#if activeProjectTab.tiktokVideos.length}
 													<div class="project-tab-tiktok-row">
 														{#each activeProjectTab.tiktokVideos as video, videoIndex (`${video.videoId}-${videoIndex}`)}
@@ -2321,12 +2353,38 @@
 		aspect-ratio: 16 / 9;
 	}
 
+	.project-tab-videos-group {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.65rem;
+	}
+
+	.project-tab-videos-group.project-tab-tiktok-row {
+		flex-direction: row;
+		flex-wrap: nowrap;
+		justify-content: flex-end;
+		align-items: flex-start;
+		gap: 0.65rem;
+	}
+
 	.project-tab-video.portrait-video {
-		width: min(100%, 20rem);
-		max-width: 20rem;
-		height: auto;
-		margin-inline: auto;
-		aspect-ratio: 325 / 620;
+		position: relative;
+		width: 20rem;
+		max-width: 100%;
+		height: 35.5rem; /* Proporção exata 9:16 para 20rem de largura (elimina qualquer barra preta lateral) */
+		flex: 0 0 auto;
+		align-self: flex-end;
+		aspect-ratio: 9 / 16;
+		margin: 0;
+	}
+
+	.project-tab-video.portrait-video iframe {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 	}
 
 	.project-tab-video iframe {
@@ -2359,10 +2417,16 @@
 			margin: 0 0 1.25rem;
 		}
 
-		.project-tab-layout.with-multiple-tiktoks .project-tab-tiktok {
+		.project-tab-layout.with-multiple-tiktoks .project-tab-tiktok,
+		.project-tab-layout.with-multiple-tiktoks .project-tab-video.portrait-video {
 			flex: 1 1 0;
+			width: auto;
 			max-width: 20rem;
+			height: auto;
+			aspect-ratio: 9 / 16;
 		}
+
+
 	}
 
 	@media (min-width: 700px) {
@@ -2420,7 +2484,8 @@
 			align-items: center;
 		}
 
-		.project-tab-tiktok {
+		.project-tab-tiktok,
+		.project-tab-video.portrait-video {
 			width: min(100%, 20rem);
 		}
 
