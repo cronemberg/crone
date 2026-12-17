@@ -30,10 +30,65 @@
 					"label": "Contact Object Label"
 				}
 			},
+			"use_custom_project_list": {
+				"type": "Boolean",
+				"config": {
+					"label": "Use selected project list"
+				}
+			},
+			"project_cards": {
+				"type": "Group",
+				"config": {
+					"label": "Projects shown in More Projects (group order)",
+					"repeat": true,
+					"fields": {
+						"project": {
+							"type": "Link",
+							"config": {
+								"label": "Project",
+								"select": "document",
+								"customtypes": ["lportfolio"],
+								"allowTargetBlank": false
+							}
+						},
+						"summary": {
+							"type": "Text",
+							"config": {
+								"label": "Card summary override",
+								"placeholder": "Leave blank to use the project summary"
+							}
+						}
+					}
+				}
+			},
 			"subtitle": {
 				"type": "Text",
 				"config": {
 					"label": "Subtitle"
+				}
+			},
+			"selection_intro": {
+				"type": "StructuredText",
+				"config": {
+					"label": "Selection Page Introduction",
+					"allowTargetBlank": true,
+					"multi": "paragraph,heading2,heading3,strong,em,hyperlink,list-item,embed"
+				}
+			},
+			"resume_button_label": {
+				"type": "Text",
+				"config": {
+					"label": "Download CV button text",
+					"placeholder": "Download CV"
+				}
+			},
+			"resume_file": {
+				"type": "Link",
+				"config": {
+					"label": "Download CV file",
+					"placeholder": "",
+					"select": "media",
+					"allowTargetBlank": true
 				}
 			},
 			"content": {
@@ -55,9 +110,47 @@
 			"video_url": {
 				"type": "Link",
 				"config": {
-					"label": "Video URL",
+					"label": "Video URL (YouTube or Vimeo)",
 					"allowTargetBlank": true,
 					"select": null
+				}
+			},
+			"slices": {
+				"type": "Slices",
+				"fieldset": "Slice Zone",
+				"config": {
+					"choices": {
+						"content_index": {
+							"type": "SharedSlice"
+						},
+						"experience": {
+							"type": "SharedSlice"
+						},
+						"tech_list": {
+							"type": "SharedSlice"
+						},
+						"biography": {
+							"type": "SharedSlice"
+						},
+						"hero": {
+							"type": "SharedSlice"
+						},
+						"hero2": {
+							"type": "SharedSlice"
+						},
+						"rich_text": {
+							"type": "SharedSlice"
+						},
+						"image_block": {
+							"type": "SharedSlice"
+						},
+						"videos": {
+							"type": "SharedSlice"
+						},
+						"tiktok_slice": {
+							"type": "SharedSlice"
+						}
+					}
 				}
 			}
 		}

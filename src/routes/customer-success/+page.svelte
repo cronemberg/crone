@@ -18,7 +18,10 @@
 	name={data.name}
 	role={data.role}
 	projects={data.projects}
+	portfolioProjects={data.portfolioProjects}
 	portfolioHub={data.portfolioHub}
 	settings={data.settings}
+	resumeLink={data.resumeLink}
+	resumeLabel={data.resumeLabel}
 	{emailUrl}
 />

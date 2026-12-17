@@ -1,6 +1,18 @@
-import { asText, isFilled, type RichTextField } from '@prismicio/client';
+import {
+	asText,
+	isFilled,
+	mapSliceZone,
+	type LinkField,
+	type RichTextField
+} from '@prismicio/client';
 import { createClient } from '$lib/prismicio';
-import type { PortfolioHubContent } from '$lib/portfolio-content';
+import { mappers } from '$lib/slices/mappers';
+import {
+	isCustomerSuccessPortfolioEntry,
+	type PortfolioHubContent,
+	type PortfolioSlice,
+	type PortfolioTabSlices
+} from '$lib/portfolio-content';
 
 type BiographyPrimary = {
 	description: Parameters<typeof asText>[0];
@@ -50,8 +62,28 @@ function isRichTextField(value: unknown): value is RichTextField {
 	);
 }
 
-function getPortfolioHubContent(documents: unknown[], uid: string): PortfolioHubContent | null {
-	const document = documents.find((candidate) => isRecord(candidate) && candidate.uid === uid);
+function isMediaLinkField(value: unknown): value is LinkField {
+	return isRecord(value) && value.link_type === 'Media' && typeof value.url === 'string';
+}
+
+function isPortfolioSlice(value: unknown): value is PortfolioSlice {
+	return (
+		isRecord(value) &&
+		typeof value.id === 'string' &&
+		typeof value.slice_type === 'string' &&
+		isRecord(value.primary)
+	);
+}
+
+function getPortfolioSliceZone(data: unknown, field: string): PortfolioSlice[] {
+	if (!isRecord(data) || !Array.isArray(data[field])) return [];
+	return data[field].filter(isPortfolioSlice);
+}
+
+function getPortfolioHubContent(documents: unknown[], uids: string[]): PortfolioHubContent | null {
+	const document = documents.find(
+		(candidate) => isRecord(candidate) && typeof candidate.uid === 'string' && uids.includes(candidate.uid)
+	);
 	if (!isRecord(document) || !isRecord(document.data)) return null;
 
 	const data = document.data;
@@ -64,15 +96,39 @@ function getPortfolioHubContent(documents: unknown[], uid: string): PortfolioHub
 			: null;
 	const videoUrl =
 		isRecord(data.video_url) && typeof data.video_url.url === 'string' ? data.video_url.url : '';
+	const resumeFile = isMediaLinkField(data.resume_file) ? data.resume_file : null;
+	const projectCards = Array.isArray(data.project_cards)
+		? data.project_cards.flatMap((entry) => {
+				if (!isRecord(entry) || !isRecord(entry.project)) return [];
+				const reference = entry.project;
+				const id = typeof reference.id === 'string' ? reference.id : '';
+				const uid = typeof reference.uid === 'string' ? reference.uid : '';
+				if (!id && !uid) return [];
+				return [
+					{
+						id,
+						uid,
+						summary: typeof entry.summary === 'string' ? entry.summary.trim() : ''
+					}
+				];
+			})
+		: [];
 
 	return {
 		eyebrow: typeof data.eyebrow === 'string' ? data.eyebrow : '',
 		title: typeof data.title === 'string' ? data.title : '',
 		subtitle: typeof data.subtitle === 'string' ? data.subtitle : '',
+		selectionIntro: isRichTextField(data.selection_intro) ? data.selection_intro : null,
+		resumeButtonLabel:
+			typeof data.resume_button_label === 'string' ? data.resume_button_label.trim() : '',
+		resumeFile,
 		contactLabel: typeof data.contact_label === 'string' ? data.contact_label : '',
 		content: isRichTextField(data.content) ? data.content : null,
 		image,
-		videoUrl
+		videoUrl,
+		slices: Array.isArray(data.slices) ? data.slices.filter(isPortfolioSlice) : [],
+		projectCards,
+		useCustomProjectList: data.use_custom_project_list === true || projectCards.length > 0
 	};
 }
 
@@ -90,9 +146,11 @@ export async function load({ fetch, cookies, url }) {
 			tools: [],
 			experiences: [],
 			projects: [],
+			portfolioProjects: [],
 			portfolioHub: null,
 			resumeUrl: '/home',
-			resumeLabel: requestedLang === 'pt-br' ? 'Ver currículo' : 'View résumé',
+			resumeLink: null,
+			resumeLabel: requestedLang === 'pt-br' ? 'Baixar currículo' : 'Download CV',
 			meta_title: 'João Lucas Cronemberger — Portfolio',
 			meta_description: 'Video Producer and Customer Success portfolios.'
 		};
@@ -113,15 +171,18 @@ export async function load({ fetch, cookies, url }) {
 
 	const profilePage = await getPage('about-me');
 	const portfolioHubUid = isCustomerSuccess ? 'customer-success' : 'video-producer';
+	const portfolioHubUids = isCustomerSuccess
+		? [portfolioHubUid, 'portfolio-hub-cs']
+		: [portfolioHubUid, 'portfolio-hub-vp'];
 	let portfolioHubDocuments: unknown[] = await client.getAllByType('portfolio_hub' as never, {
 		lang: requestedLang
 	});
-	let portfolioHub = getPortfolioHubContent(portfolioHubDocuments, portfolioHubUid);
+	let portfolioHub = getPortfolioHubContent(portfolioHubDocuments, portfolioHubUids);
 	if (!portfolioHub && requestedLang !== 'en-us') {
 		portfolioHubDocuments = await client.getAllByType('portfolio_hub' as never, {
 			lang: 'en-us'
 		});
-		portfolioHub = getPortfolioHubContent(portfolioHubDocuments, portfolioHubUid);
+		portfolioHub = getPortfolioHubContent(portfolioHubDocuments, portfolioHubUids);
 		if (portfolioHub) {
 			console.warn(`Sem página portfolio_hub em ${requestedLang}; usando a versão em inglês.`);
 		}
@@ -130,6 +191,18 @@ export async function load({ fetch, cookies, url }) {
 		console.warn(
 			`Sem página portfolio_hub publicada para "${portfolioHubUid}"; usando os títulos padrão.`
 		);
+	}
+	if (portfolioHub) {
+		portfolioHub.slices = await mapSliceZone(portfolioHub.slices, mappers as any, {
+			client,
+			lang: requestedLang,
+			portfolioVariant: isCustomerSuccess ? 'customer-success' : 'video-producer'
+		});
+		if (portfolioHub.useCustomProjectList) {
+			portfolioHub.slices = portfolioHub.slices.filter(
+				(slice) => slice.slice_type !== 'content_index'
+			);
+		}
 	}
 
 	let portfolioItems = await client.getAllByType('lportfolio', { lang: requestedLang });
@@ -199,7 +272,8 @@ export async function load({ fetch, cookies, url }) {
 		: allExperiences;
 
 	let resumeUrl = '/home';
-	let resumeLabel = requestedLang === 'pt-br' ? 'Ver currículo' : 'View résumé';
+	let resumeLabel = requestedLang === 'pt-br' ? 'Baixar currículo' : 'Download CV';
+	let resumeLink: BiographyPrimary['button_file'] | null = null;
 
 	if (
 		biography &&
@@ -208,38 +282,60 @@ export async function load({ fetch, cookies, url }) {
 		biography.button_file.url
 	) {
 		resumeUrl = biography.button_file.url;
+		resumeLink = biography.button_file;
 		resumeLabel = biography.button_label_2 || resumeLabel;
 	}
 
-	const projects = portfolioItems
-		.sort((first, second) => Number(first.data.position || 0) - Number(second.data.position || 0))
-		.map((project) => {
-			const descriptionSlice = project.data.slices.find(
-				(slice) => slice.slice_type === 'rich_text'
-			);
-			const description =
-				descriptionSlice && isRichTextPrimary(descriptionSlice.primary)
-					? asText(descriptionSlice.primary.content, '\n\n').trim()
-					: '';
-			const summary = description
-				.split(/\n{2,}/)
-				.map((paragraph) => paragraph.trim())
-				.filter(Boolean)
-				.slice(0, 2)
-				.join(' ');
+	const portfolioVariant = isCustomerSuccess ? 'customer-success' : 'video-producer';
+	const projects = await Promise.all(
+		portfolioItems
+			.sort((first, second) => Number(first.data.position || 0) - Number(second.data.position || 0))
+			.map(async (project) => {
+				const mapProjectSlices = (field: string) =>
+					mapSliceZone(getPortfolioSliceZone(project.data, field), mappers as any, {
+						client,
+						lang: requestedLang,
+						portfolioVariant
+					});
+				const [legacySlices, outcomeSlices, contextSlices, processSlices] = await Promise.all([
+					mapProjectSlices('slices'),
+					mapProjectSlices('outcome_slices'),
+					mapProjectSlices('context_slices'),
+					mapProjectSlices('process_slices')
+				]);
+				const tabSlices: PortfolioTabSlices = {
+					outcome: [...legacySlices, ...outcomeSlices],
+					context: contextSlices,
+					process: processSlices
+				};
+				const descriptionSlice = project.data.slices.find(
+					(slice) => slice.slice_type === 'rich_text'
+				);
+				const description =
+					descriptionSlice && isRichTextPrimary(descriptionSlice.primary)
+						? asText(descriptionSlice.primary.content, '\n\n').trim()
+						: '';
+				const summary = description
+					.split(/\n{2,}/)
+					.map((paragraph) => paragraph.trim())
+					.filter(Boolean)
+					.slice(0, 2)
+					.join(' ');
 
-			return {
-				uid: project.uid,
-				title: project.data.title || project.uid,
-				date: project.data.date,
-				tags: project.tags || [],
-				summary,
-				description,
-				image: project.data.hover_image?.url || '',
-				tabs: project.data.project_tabs ?? [],
-				slices: project.data.slices
-			};
-		});
+				return {
+					id: project.id,
+					uid: project.uid,
+					title: project.data.title || project.uid,
+					date: project.data.date,
+					tags: project.tags || [],
+					summary,
+					description,
+					image: project.data.hover_image?.url || '',
+					tabs: project.data.project_tabs ?? [],
+					tabSlices
+				};
+			})
+	);
 
 	const role = isCustomerSuccess
 		? requestedLang === 'pt-br'
@@ -249,12 +345,21 @@ export async function load({ fetch, cookies, url }) {
 			? 'Estrategista de Conteúdo para YouTube | Produtor de Vídeo'
 			: 'YouTube Content Strategist | Video Producer';
 	const selectedProjects = isCustomerSuccess
-		? projects.filter((project) =>
-				/customer[- ]?success|customer[- ]?support|customer experience|onboard|retention|client success|cs[- ]?sample|sample[- ]?0?[1-3]|rocket|compass|ticket/i.test(
-					`${project.uid} ${project.title} ${project.tags.join(' ')}`
-				)
-			)
-		: projects;
+		? projects.filter(isCustomerSuccessPortfolioEntry)
+		: projects.filter((project) => !isCustomerSuccessPortfolioEntry(project));
+	if (portfolioHub?.useCustomProjectList) {
+		const availableProjectIds = new Set(
+			projects.flatMap((project) => [project.id, project.uid])
+		);
+		const missingReferences = portfolioHub.projectCards
+			.filter((card) => !availableProjectIds.has(card.id) && !availableProjectIds.has(card.uid))
+			.map((card) => card.uid || card.id);
+		if (missingReferences.length) {
+			console.warn(
+				`Portfolio Hub "${portfolioHubUid}" references unpublished or mismatched projects: ${missingReferences.join(', ')}`
+			);
+		}
+	}
 	const summary = aboutParagraphs[0] || '';
 
 	return {
@@ -267,9 +372,11 @@ export async function load({ fetch, cookies, url }) {
 		education,
 		tools,
 		experiences,
-		projects: selectedProjects,
+		projects,
+		portfolioProjects: selectedProjects,
 		portfolioHub,
 		resumeUrl,
+		resumeLink,
 		resumeLabel,
 		meta_description: summary,
 		meta_title: `${name} — ${role}`

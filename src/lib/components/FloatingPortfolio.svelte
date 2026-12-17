@@ -1,16 +1,23 @@
 <script lang="ts">
-	import { isFilled, type Content } from '@prismicio/client';
+	import { isFilled, type Content, type LinkField } from '@prismicio/client';
 	import { PrismicRichText } from '@prismicio/svelte';
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import * as THREE from 'three';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 	import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+	import Button from '$lib/components/Button.svelte';
+	import IconDownload from '~icons/line-md/downloading-loop';
 	import IconEmail from '~icons/line-md/email';
 	import IconLinkedin from '~icons/fa-brands/linkedin';
 	import IconYoutube from '~icons/line-md/youtube-filled';
 	import PortfolioProjectSlices from '$lib/components/PortfolioProjectSlices.svelte';
-	import type { PortfolioHubContent } from '$lib/portfolio-content';
+	import TikTokPlayer from '$lib/components/TikTokPlayer.svelte';
+	import type {
+		PortfolioHubContent,
+		PortfolioSlice,
+		PortfolioTabSlices
+	} from '$lib/portfolio-content';
 	import {
 		getPortfolioSceneItems,
 		PORTFOLIO_3D_PRESETS,
@@ -21,16 +28,51 @@
 	} from '$lib/portfolio-3d-config';
 
 	type ProjectTabEntry = Content.LportfolioDocument['data']['project_tabs'][number];
+	type ProjectTabEntryWithMedia = ProjectTabEntry & {
+		image_2?: ProjectTabEntry['image'];
+		image_3?: ProjectTabEntry['image'];
+		video_url_2?: ProjectTabEntry['video_url'];
+		video_url_3?: ProjectTabEntry['video_url'];
+		tiktok_username_1?: ProjectTabEntry['tab_label_en'];
+		tiktok_video_id_1?: ProjectTabEntry['tab_label_en'];
+		title_tiktok_1?: ProjectTabEntry['tab_label_en'];
+		richtext_for_tiktok_1?: ProjectTabEntry['content'];
+		thumbnail_override_tiktok_1?: ProjectTabEntry['image'];
+		caption_tiktok_1?: ProjectTabEntry['content'];
+		tiktok_username_2?: ProjectTabEntry['tab_label_en'];
+		tiktok_video_id_2?: ProjectTabEntry['tab_label_en'];
+		title_tiktok_2?: ProjectTabEntry['tab_label_en'];
+		richtext_for_tiktok_2?: ProjectTabEntry['content'];
+		thumbnail_override_tiktok_2?: ProjectTabEntry['image'];
+		caption_tiktok_2?: ProjectTabEntry['content'];
+		tiktok_username_3?: ProjectTabEntry['tab_label_en'];
+		tiktok_video_id_3?: ProjectTabEntry['tab_label_en'];
+		title_tiktok_3?: ProjectTabEntry['tab_label_en'];
+		richtext_for_tiktok_3?: ProjectTabEntry['content'];
+		thumbnail_override_tiktok_3?: ProjectTabEntry['image'];
+		caption_tiktok_3?: ProjectTabEntry['content'];
+	};
+	type ProjectTabTiktokVideo = {
+		videoId: string;
+		username: string;
+		title: string;
+		richText: ProjectTabEntry['content'] | null;
+		thumbnailUrl: string;
+		caption: ProjectTabEntry['content'] | null;
+	};
 	type ProjectTabView = {
 		id: string;
 		labelEn: string;
 		labelPt: string;
 		content: ProjectTabEntry['content'] | null;
-		image: ProjectTabEntry['image'] | null;
-		videoUrl: string;
+		images: { url: string; alt: string }[];
+		videoUrls: string[];
+		tiktokVideos: ProjectTabTiktokVideo[];
+		slices: PortfolioSlice[];
 		legacyContent: boolean;
 	};
 	type ProjectEntry = {
+		id: string;
 		uid: string;
 		title: string;
 		date: string | null;
@@ -39,14 +81,17 @@
 		description: string;
 		image: string;
 		tabs: Content.LportfolioDocument['data']['project_tabs'];
-		slices: Content.LportfolioDocument['data']['slices'];
+		tabSlices: PortfolioTabSlices;
 	};
 	export let variant: PortfolioVariant;
 	export let lang = 'en-us';
 	export let name = 'João Lucas Cronemberger';
 	export let role = '';
 	export let emailUrl = '';
+	export let resumeLink: LinkField | null = null;
+	export let resumeLabel = 'Download CV';
 	export let projects: ProjectEntry[] = [];
+	export let portfolioProjects: ProjectEntry[] = [];
 	export let portfolioHub: PortfolioHubContent | null = null;
 	export let settings: Content.SetttingsDocument;
 
@@ -71,6 +116,7 @@
 	let itemLabels: Record<string, string> = {};
 	let activeItem: SceneItem | null = null;
 	let activeProject: ProjectEntry | null = null;
+	let hubProjects: ProjectEntry[] = [];
 	let activeProjectTabIndex = 0;
 	let initialRotations: Record<string, RotationDegrees> = {};
 	let stageWidth = 0;
@@ -97,6 +143,12 @@
 		...(portfolioHub?.title ? { projects: portfolioHub.title } : {})
 	};
 	$: activeProjectTabs = activeProject ? getProjectTabs(activeProject) : [];
+	$: hubProjects = getHubProjects(portfolioHub, projects, portfolioProjects);
+	$: hasHubResumeSettings = Boolean(portfolioHub?.resumeButtonLabel || portfolioHub?.resumeFile);
+	$: downloadResumeLink = hasHubResumeSettings ? portfolioHub?.resumeFile : resumeLink;
+	$: downloadResumeLabel =
+		portfolioHub?.resumeButtonLabel ||
+		(hasHubResumeSettings ? (isPortuguese ? 'Baixar currículo' : 'Download CV') : resumeLabel);
 	$: activeProjectTabLabels = activeProjectTabs.map((tab) =>
 		isPortuguese ? tab.labelPt || tab.labelEn : tab.labelEn || tab.labelPt
 	);
@@ -126,34 +178,79 @@
 	$: updateSceneLayout(activeItem, sceneItems);
 
 	function getProjectTabs(project: ProjectEntry): ProjectTabView[] {
-		if (project.tabs.length) {
-			return project.tabs.map((tab, index) => {
-				const defaultLabel = defaultTabLabels[index];
-				const englishLabel =
-					tab.tab_label_en || tab.tab_label_pt || defaultLabel?.en || `Section ${index + 1}`;
-				const portugueseLabel =
-					tab.tab_label_pt || tab.tab_label_en || defaultLabel?.pt || `Seção ${index + 1}`;
-				return {
-					id: `prismic-${index}`,
-					labelEn: englishLabel,
-					labelPt: portugueseLabel,
-					content: tab.content,
-					image: tab.image,
-					videoUrl: isFilled.link(tab.video_url) ? (tab.video_url.url ?? '') : '',
-					legacyContent: false
-				};
-			});
-		}
+		const slicesByTab = [
+			project.tabSlices.outcome,
+			project.tabSlices.context,
+			project.tabSlices.process
+		];
+		const tabCount = Math.max(defaultTabLabels.length, project.tabs.length);
 
-		return defaultTabLabels.map((labels, index) => ({
-			id: `default-${index}`,
-			labelEn: labels.en,
-			labelPt: labels.pt,
-			content: null,
-			image: null,
-			videoUrl: '',
-			legacyContent: index === 0
-		}));
+		return Array.from({ length: tabCount }, (_, index) => {
+			const tab = project.tabs[index] as ProjectTabEntryWithMedia | undefined;
+			const defaultLabel = defaultTabLabels[index];
+			const englishLabel =
+				tab?.tab_label_en || tab?.tab_label_pt || defaultLabel?.en || `Section ${index + 1}`;
+			const portugueseLabel =
+				tab?.tab_label_pt || tab?.tab_label_en || defaultLabel?.pt || `Seção ${index + 1}`;
+			const images = [tab?.image, tab?.image_2, tab?.image_3].flatMap((image) =>
+				image?.url ? [{ url: image.url, alt: image.alt || '' }] : []
+			);
+			const videoUrls = [tab?.video_url, tab?.video_url_2, tab?.video_url_3].flatMap((video) =>
+				video && isFilled.link(video) && video.url ? [video.url] : []
+			);
+			const tiktokVideos = [
+				{
+					videoId: tab?.tiktok_video_id_1,
+					username: tab?.tiktok_username_1,
+					title: tab?.title_tiktok_1,
+					richText: tab?.richtext_for_tiktok_1,
+					thumbnail: tab?.thumbnail_override_tiktok_1,
+					caption: tab?.caption_tiktok_1
+				},
+				{
+					videoId: tab?.tiktok_video_id_2,
+					username: tab?.tiktok_username_2,
+					title: tab?.title_tiktok_2,
+					richText: tab?.richtext_for_tiktok_2,
+					thumbnail: tab?.thumbnail_override_tiktok_2,
+					caption: tab?.caption_tiktok_2
+				},
+				{
+					videoId: tab?.tiktok_video_id_3,
+					username: tab?.tiktok_username_3,
+					title: tab?.title_tiktok_3,
+					richText: tab?.richtext_for_tiktok_3,
+					thumbnail: tab?.thumbnail_override_tiktok_3,
+					caption: tab?.caption_tiktok_3
+				}
+			].flatMap((video) => {
+				const videoId = video.videoId?.trim();
+				if (!videoId) return [];
+
+				return [
+					{
+						videoId,
+						username: video.username || '@osunga',
+						title: video.title || 'TikTok video',
+						richText: video.richText ?? null,
+						thumbnailUrl: video.thumbnail?.url || '',
+						caption: video.caption ?? null
+					}
+				];
+			});
+
+			return {
+				id: tab ? `prismic-${index}` : `default-${index}`,
+				labelEn: englishLabel,
+				labelPt: portugueseLabel,
+				content: tab?.content ?? null,
+				images,
+				videoUrls,
+				tiktokVideos,
+				slices: slicesByTab[index] ?? [],
+				legacyContent: index === 0 && project.tabs.length === 0
+			};
+		});
 	}
 
 	function getVideoEmbedUrl(value: string) {
@@ -161,6 +258,10 @@
 			const url = new URL(value);
 			if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
 			const hostname = url.hostname.toLowerCase();
+			if (hostname === 'tiktok.com' || hostname.endsWith('.tiktok.com')) {
+				const videoId = url.pathname.match(/\/video\/(\d+)/)?.[1];
+				return videoId ? `https://www.tiktok.com/embed/v2/${videoId}` : '';
+			}
 			if (
 				['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(
 					hostname
@@ -188,12 +289,23 @@
 		return '';
 	}
 
-	function getSafeVideoUrl(value: string) {
+	function isTikTokVideo(value: string) {
+		return Boolean(getTikTokDetails(value));
+	}
+
+	function getTikTokDetails(value: string) {
 		try {
 			const url = new URL(value);
-			return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+			if (
+				(url.protocol !== 'https:' && url.protocol !== 'http:') ||
+				(url.hostname !== 'tiktok.com' && !url.hostname.toLowerCase().endsWith('.tiktok.com'))
+			) {
+				return null;
+			}
+			const match = url.pathname.match(/^\/(?:@([^/]+)\/)?video\/(\d+)/);
+			return match ? { username: match[1] ?? '', videoId: match[2] } : null;
 		} catch {
-			return '';
+			return null;
 		}
 	}
 
@@ -295,13 +407,33 @@
 
 	function findProject(item: SceneItem, projectEntries: ProjectEntry[] = projects) {
 		const aliases = (item.aliases ?? []).map(normalize);
-		const matched = projectEntries.find((project) => {
+		const stableUids = new Set([item.id, ...aliases].map(normalize));
+		const uidMatch = projectEntries.find((project) => stableUids.has(normalize(project.uid)));
+		if (uidMatch) return uidMatch;
+
+		return projectEntries.find((project) => {
 			const searchable = [project.uid, project.title, ...project.tags].map(normalize);
 			return aliases.some((alias) =>
 				searchable.some((value) => value === alias || value.includes(alias))
 			);
 		});
-		return matched;
+	}
+
+	function getHubProjects(
+		hub: PortfolioHubContent | null,
+		projectEntries: ProjectEntry[],
+		defaultProjects: ProjectEntry[]
+	): ProjectEntry[] {
+		if (!hub?.useCustomProjectList) return defaultProjects;
+		const seen = new Set<string>();
+		return hub.projectCards.flatMap((card) => {
+			const project = projectEntries.find(
+				(entry) => (card.id && entry.id === card.id) || (card.uid && entry.uid === card.uid)
+			);
+			if (!project || seen.has(project.uid)) return [];
+			seen.add(project.uid);
+			return [{ ...project, summary: card.summary || project.summary }];
+		});
 	}
 
 	function openItem(item: SceneItem) {
@@ -317,6 +449,7 @@
 
 	function createSampleProject(item: SceneItem): ProjectEntry {
 		return {
+			id: item.id,
 			uid: item.aliases?.[0] ?? item.id,
 			title: isPortuguese ? item.titlePt : item.titleEn,
 			date: null,
@@ -325,7 +458,7 @@
 			description: '',
 			image: '',
 			tabs: [],
-			slices: []
+			tabSlices: { outcome: [], context: [], process: [] }
 		};
 	}
 
@@ -381,7 +514,7 @@
 		}
 
 		return {
-			x: ((index + 0.5) / count) * width,
+			x: width * 0.206 + ((index + 0.5) / count) * width * 0.588,
 			y: height * (index % 2 === 0 ? 0.58 : 0.4) - layout.desktopObjectVerticalOffset
 		};
 	}
@@ -413,7 +546,7 @@
 		const progress = count > 1 ? index / (count - 1) : 0.5;
 		return {
 			x: Math.min(74, width * 0.5),
-			y: (0.17 + progress * 0.66) * height - layout.desktopObjectVerticalOffset
+			y: (-0.07 + progress * 0.66) * height - layout.desktopObjectVerticalOffset
 		};
 	}
 
@@ -524,9 +657,14 @@
 		const rows = Math.ceil(sceneItems.length / columns);
 		const mobileColumn = index % columns;
 		const mobileRow = Math.floor(index / columns);
+		const mainX = 20.6 + ((index + 0.5) / sceneItems.length) * 58.8;
+		const mainY = index % 2 === 0 ? 58 : 40;
+		const labelAbove = index % 2 === 1;
 		return [
-			`--main-x:${((index + 0.5) / sceneItems.length) * 100}%`,
-			`--main-y:${index % 2 === 0 ? 58 : 40}%`,
+			`--main-x:${mainX}%`,
+			`--main-y:${mainY}%`,
+			`--label-y:calc(${mainY}% ${labelAbove ? '-' : '+'} 6.5rem)`,
+			`--label-shift:${labelAbove ? '-100%' : '0%'}`,
 			`--main-x-mobile:${((mobileColumn + 0.5) / columns) * 100}%`,
 			`--main-y-mobile:${((mobileRow + 0.5) / rows) * 100}%`
 		].join(';');
@@ -656,8 +794,8 @@
 						? getRailPosition(itemIndex, visibleItems.length, stageWidth, stageHeight, selectedItem)
 						: isCenteredContact
 							? {
-									x: stageWidth * 0.42,
-									y: stageHeight * 0.5 - layout.desktopObjectVerticalOffset
+									x: stageWidth * 0.4,
+									y: stageHeight * 0.3 - layout.desktopObjectVerticalOffset
 								}
 							: focused
 								? getRailPosition(
@@ -912,6 +1050,20 @@
 					.map(async (item) => {
 						const gltf = await loader.loadAsync(item.model);
 						const model = gltf.scene;
+						if (item.id === 'indie-game-launch') {
+							model.traverse((object) => {
+								if (!(object instanceof THREE.Mesh)) return;
+								const materials = Array.isArray(object.material)
+									? object.material
+									: [object.material];
+								for (const material of materials) {
+									material.transparent = false;
+									material.alphaTest = 0.5;
+									material.depthWrite = true;
+									material.needsUpdate = true;
+								}
+							});
+						}
 						const bounds = new THREE.Box3().setFromObject(model);
 						const size = bounds.getSize(new THREE.Vector3());
 						const originalLargestSide = Math.max(size.x, size.y, size.z);
@@ -990,7 +1142,7 @@
 	class="portfolio-page"
 	aria-label={isPortuguese ? 'Portfólio interativo' : 'Interactive portfolio'}
 >
-	<header class="portfolio-heading">
+	<header class:selection={!activeItem} class="portfolio-heading">
 		<h1>
 			<a
 				href="/"
@@ -1000,7 +1152,17 @@
 		</h1>
 		<p>{role}</p>
 		{#if !activeItem}
-			<span
+			{#if portfolioHub?.selectionIntro && isFilled.richText(portfolioHub.selectionIntro)}
+				<div class="portfolio-intro">
+					<PrismicRichText field={portfolioHub.selectionIntro} />
+				</div>
+			{/if}
+			{#if downloadResumeLink && isFilled.link(downloadResumeLink)}
+				<div class="portfolio-resume">
+					<Button linkField={downloadResumeLink} label={downloadResumeLabel} icon={IconDownload} />
+				</div>
+			{/if}
+			<span class="portfolio-instruction portfolio-instruction-mobile"
 				>{isPortuguese
 					? 'Explore os objetos e escolha o que deseja ver.'
 					: 'Explore the objects and choose what you would like to see.'}</span
@@ -1014,7 +1176,7 @@
 		class:inline-model={inlineSelectedModel}
 		class:scrollable={activeItem !== null && stageContentIsScrollable}
 		class="portfolio-stage"
-		style={`--mobile-selected-object-height:${layout.selectedObjectRowHeight}px;--mobile-contact-object-height:${layout.contactObjectRowHeight}px;--mobile-object-navigation-height:${layout.objectNavigationHeight}px`}
+		style={`--mobile-selected-object-height:${layout.selectedObjectRowHeight}px;--mobile-contact-object-height:${layout.contactObjectRowHeight}px;--mobile-object-navigation-height:${layout.objectNavigationHeight}px;--desktop-contact-panel-offset-y:${layout.desktopContactPanelOffsetY}px`}
 		bind:this={stage}
 	>
 		<canvas
@@ -1159,61 +1321,85 @@
 								<p class="project-hub-subtitle">{portfolioHub.subtitle}</p>
 							{/if}
 						</header>
-						{#if portfolioHub?.content && isFilled.richText(portfolioHub.content)}
-							<div class="project-hub-content prose prose-lg max-w-none">
-								<PrismicRichText field={portfolioHub.content} />
-							</div>
-						{/if}
-						{#if portfolioHub?.image}
-							<figure class="project-hub-image">
-								<img src={portfolioHub.image.url} alt={portfolioHub.image.alt} loading="lazy" />
-							</figure>
-						{/if}
-						{#if portfolioHub?.videoUrl}
-							{@const videoEmbedUrl = getVideoEmbedUrl(portfolioHub.videoUrl)}
-							{@const safeVideoUrl = getSafeVideoUrl(portfolioHub.videoUrl)}
-							{#if videoEmbedUrl}
-								<div class="project-tab-video">
-									<iframe
-										src={videoEmbedUrl}
-										title={itemLabels[activeItem.id]}
-										loading="lazy"
-										allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-										allowfullscreen
-									></iframe>
-								</div>
-							{:else if safeVideoUrl}
-								<a
-									class="project-video-link"
-									href={safeVideoUrl}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									{isPortuguese ? 'Abrir vídeo' : 'Open video'}
-								</a>
-							{/if}
-						{/if}
-						{#if projects.length}
-							<div class="project-list">
-								{#each projects as project (project.uid)}
-									<button class="project-card" type="button" on:click={() => showProject(project)}>
-										{#if project.image}
-											<img src={project.image} alt="" loading="lazy" />
+						<div
+							class="project-hub-layout"
+							class:with-copy={portfolioHub?.content && isFilled.richText(portfolioHub.content)}
+							class:with-media={Boolean(portfolioHub?.image || portfolioHub?.videoUrl)}
+						>
+							{#if portfolioHub?.image || portfolioHub?.videoUrl}
+								<div class="project-hub-media">
+									{#if portfolioHub?.image}
+										<figure class="project-hub-image">
+											<img
+												src={portfolioHub.image.url}
+												alt={portfolioHub.image.alt}
+												loading="lazy"
+											/>
+										</figure>
+									{/if}
+									{#if portfolioHub?.videoUrl}
+										{@const videoEmbedUrl = getVideoEmbedUrl(portfolioHub.videoUrl)}
+										{#if videoEmbedUrl}
+											<div
+												class="project-tab-video"
+												class:portrait-video={isTikTokVideo(portfolioHub.videoUrl)}
+											>
+												<iframe
+													src={videoEmbedUrl}
+													title={itemLabels[activeItem.id]}
+													loading="lazy"
+													allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+													allowfullscreen
+												></iframe>
+											</div>
+										{:else}
+											<p class="coming-soon">
+												{isPortuguese
+													? 'Formato de vídeo inválido ou não suportado.'
+													: 'Invalid or unsupported video format.'}
+											</p>
 										{/if}
-										<span>
-											<strong>{project.title}</strong>
-											{#if project.summary}<small>{project.summary}</small>{/if}
-										</span>
-										<span aria-hidden="true">↗</span>
-									</button>
-								{/each}
+									{/if}
+								</div>
+							{/if}
+							{#if portfolioHub?.content && isFilled.richText(portfolioHub.content)}
+								<div class="project-hub-content prose prose-lg max-w-none">
+									<PrismicRichText field={portfolioHub.content} />
+								</div>
+							{/if}
+						</div>
+						{#if portfolioHub?.slices.length}
+							<div class="portfolio-hub-slices prose prose-lg max-w-none">
+								<PortfolioProjectSlices slices={portfolioHub.slices} {lang} />
 							</div>
-						{:else}
-							<p>
-								{isPortuguese
-									? 'Novos projetos serão adicionados em breve.'
-									: 'New projects will be added soon.'}
-							</p>
+						{/if}
+						{#if !portfolioHub?.slices.some((slice) => slice.slice_type === 'content_index')}
+							{#if hubProjects.length}
+								<div class="project-list">
+									{#each hubProjects as project (project.uid)}
+										<button
+											class="project-card"
+											type="button"
+											on:click={() => showProject(project)}
+										>
+											{#if project.image}
+												<img src={project.image} alt="" loading="lazy" />
+											{/if}
+											<span>
+												<strong>{project.title}</strong>
+												{#if project.summary}<small>{project.summary}</small>{/if}
+											</span>
+											<span aria-hidden="true">↗</span>
+										</button>
+									{/each}
+								</div>
+							{:else}
+								<p>
+									{isPortuguese
+										? 'Novos projetos serão adicionados em breve.'
+										: 'New projects will be added soon.'}
+								</p>
+							{/if}
 						{/if}
 					{:else if activeProject}
 						<div class="project-detail">
@@ -1251,71 +1437,110 @@
 								role="tabpanel"
 								aria-labelledby={`project-tab-${activeProjectTabIndex}`}
 							>
-								{#if activeProjectTab?.legacyContent}
-									{#if activeProject.slices.length}
-										<div class="project-slices prose prose-lg max-w-none">
-											<PortfolioProjectSlices slices={activeProject.slices} />
-										</div>
-									{:else}
-										<p class="coming-soon">
-											{isPortuguese
-												? 'O conteúdo desta seção será publicado em breve.'
-												: 'Content for this section will be added soon.'}
-										</p>
-									{/if}
+								{#if activeProjectTab?.legacyContent && !activeProjectTab.slices.length}
+									<p class="coming-soon">
+										{isPortuguese
+											? 'O conteúdo desta seção será publicado em breve.'
+											: 'Content for this section will be added soon.'}
+									</p>
 								{:else if activeProjectTab}
-									{#if activeProjectTab.content && isFilled.richText(activeProjectTab.content)}
-										<div class="project-tab-richtext prose prose-lg max-w-none">
-											<PrismicRichText field={activeProjectTab.content} />
+									<div
+										class="project-tab-layout"
+										class:with-copy={Boolean(
+											(activeProjectTab.content && isFilled.richText(activeProjectTab.content)) ||
+												activeProjectTab.tiktokVideos.some(
+													(video) => video.richText && isFilled.richText(video.richText)
+												)
+										)}
+										class:with-media={Boolean(
+											activeProjectTab.images.length ||
+												activeProjectTab.videoUrls.length ||
+												activeProjectTab.tiktokVideos.length
+										)}
+										class:with-tiktoks={activeProjectTab.tiktokVideos.length > 0}
+										class:with-multiple-tiktoks={activeProjectTab.tiktokVideos.length > 1}
+									>
+										{#if activeProjectTab.images.length || activeProjectTab.videoUrls.length || activeProjectTab.tiktokVideos.length}
+											<div class="project-tab-media">
+												{#each activeProjectTab.images as image, imageIndex (`${image.url}-${imageIndex}`)}
+													<figure class="project-tab-image">
+														<img src={image.url} alt={image.alt} loading="lazy" />
+														{#if image.alt}<figcaption>{image.alt}</figcaption>{/if}
+													</figure>
+												{/each}
+												{#each activeProjectTab.videoUrls as videoUrl, videoIndex (`${videoUrl}-${videoIndex}`)}
+													{@const tiktokVideo = getTikTokDetails(videoUrl)}
+													{@const videoEmbedUrl = tiktokVideo ? '' : getVideoEmbedUrl(videoUrl)}
+													<div class="project-tab-video">
+														{#if tiktokVideo}
+															<p class="coming-soon">
+																{isPortuguese
+																	? 'Use os campos TikTok separados desta aba para este vídeo.'
+																	: 'Use this tab’s separate TikTok fields for this video.'}
+															</p>
+														{:else if videoEmbedUrl}
+															<iframe
+																src={videoEmbedUrl}
+																title={`${activeProjectTabLabels[activeProjectTabIndex]} video ${videoIndex + 1}`}
+																loading="lazy"
+																allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+																allowfullscreen
+															></iframe>
+														{:else}
+															<p class="coming-soon">
+																{isPortuguese
+																	? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
+																	: 'Invalid video URL. Use YouTube or Vimeo.'}
+															</p>
+														{/if}
+													</div>
+												{/each}
+												{#if activeProjectTab.tiktokVideos.length}
+													<div class="project-tab-tiktok-row">
+														{#each activeProjectTab.tiktokVideos as video, videoIndex (`${video.videoId}-${videoIndex}`)}
+															<figure class="project-tab-tiktok">
+																<div class="project-tab-video portrait-video">
+																	<TikTokPlayer
+																		videoId={video.videoId}
+																		username={video.username}
+																		title={video.title}
+																		thumbnailUrl={video.thumbnailUrl}
+																	/>
+																</div>
+																{#if video.caption && isFilled.richText(video.caption)}
+																	<figcaption class="project-tab-tiktok-caption">
+																		<PrismicRichText field={video.caption} />
+																	</figcaption>
+																{/if}
+															</figure>
+														{/each}
+													</div>
+												{/if}
+											</div>
+										{/if}
+										{#if activeProjectTab.content && isFilled.richText(activeProjectTab.content)}
+											<div class="project-tab-richtext prose prose-lg max-w-none">
+												<PrismicRichText field={activeProjectTab.content} />
+											</div>
+										{/if}
+										{#each activeProjectTab.tiktokVideos as video, videoIndex (`tiktok-copy-${video.videoId}-${videoIndex}`)}
+											{#if video.richText && isFilled.richText(video.richText)}
+												<div class="project-tab-richtext prose prose-lg max-w-none">
+													<PrismicRichText field={video.richText} />
+												</div>
+											{/if}
+										{/each}
+									</div>
+									{#if activeProjectTab.slices.length}
+										<div class="project-slices prose prose-lg max-w-none">
+											<PortfolioProjectSlices slices={activeProjectTab.slices} {lang} />
 										</div>
 									{/if}
-									{#if activeProjectTab.image?.url}
-										<figure class="project-tab-image">
-											<img
-												src={activeProjectTab.image.url}
-												alt={activeProjectTab.image.alt || ''}
-												loading="lazy"
-											/>
-											{#if activeProjectTab.image.alt}
-												<figcaption>{activeProjectTab.image.alt}</figcaption>
-											{/if}
-										</figure>
-									{/if}
-									{#if activeProjectTab.videoUrl}
-										{@const videoEmbedUrl = getVideoEmbedUrl(activeProjectTab.videoUrl)}
-										{@const safeVideoUrl = getSafeVideoUrl(activeProjectTab.videoUrl)}
-										{#if videoEmbedUrl}
-											<div class="project-tab-video">
-												<iframe
-													src={videoEmbedUrl}
-													title={activeProjectTabLabels[activeProjectTabIndex]}
-													loading="lazy"
-													allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-													allowfullscreen
-												></iframe>
-											</div>
-										{:else if safeVideoUrl}
-											<a
-												class="project-video-link"
-												href={safeVideoUrl}
-												target="_blank"
-												rel="noopener noreferrer"
-											>
-												{isPortuguese ? 'Abrir vídeo' : 'Open video'}
-											</a>
-										{:else}
-											<p class="coming-soon">
-												{isPortuguese
-													? 'O link deste vídeo não é válido.'
-													: 'This video link is invalid.'}
-											</p>
-										{/if}
-									{/if}
-									{#if (!activeProjectTab.content || !isFilled.richText(activeProjectTab.content)) && !activeProjectTab.image?.url && !activeProjectTab.videoUrl}
+									{#if (!activeProjectTab.content || !isFilled.richText(activeProjectTab.content)) && !activeProjectTab.images.length && !activeProjectTab.videoUrls.length && !activeProjectTab.tiktokVideos.length && !activeProjectTab.slices.length}
 										<p class="coming-soon">
 											{isPortuguese
-												? 'Adicione texto, imagem ou vídeo para esta aba no Prismic.'
-												: 'Add text, an image, or a video for this tab in Prismic.'}
+												? `Adicione conteúdo na aba "${activeProjectTabLabels[activeProjectTabIndex]}" deste projeto no Prismic.`
+												: `Add content to this project's "${activeProjectTabLabels[activeProjectTabIndex]}" tab in Prismic.`}
 										</p>
 									{/if}
 								{/if}
@@ -1366,6 +1591,13 @@
 			</nav>
 		{/if}
 	</div>
+	{#if !activeItem}
+		<p class="portfolio-instruction portfolio-instruction-desktop">
+			{isPortuguese
+				? 'Explore os objetos e escolha o que deseja ver.'
+				: 'Explore the objects and choose what you would like to see.'}
+		</p>
+	{/if}
 </section>
 
 <style>
@@ -1380,8 +1612,12 @@
 	.portfolio-heading {
 		position: relative;
 		z-index: 1;
-		padding: clamp(2rem, 5vh, 4rem) 1rem 0;
+		padding: clamp(1.5rem, 4vh, 3rem) 1rem 0;
 		text-align: center;
+	}
+
+	.portfolio-heading.selection {
+		padding: clamp(2rem, 5vh, 4rem) 1rem 1.25rem;
 	}
 
 	.portfolio-heading h1 {
@@ -1420,6 +1656,43 @@
 		font-size: 0.9rem;
 	}
 
+	.portfolio-resume {
+		display: flex;
+		justify-content: center;
+		margin-top: 1.25rem;
+	}
+
+	.portfolio-instruction {
+		margin: 1rem auto 1.5rem;
+		color: #c4c0bc;
+		font-size: 0.9rem;
+		text-align: center;
+	}
+
+	.portfolio-instruction-desktop {
+		display: block;
+	}
+
+	.portfolio-heading .portfolio-instruction-mobile {
+		display: none;
+	}
+
+	.portfolio-intro {
+		max-width: min(54rem, 90%);
+		margin: 0.65rem auto 0;
+		color: #e4e0dc;
+		font-size: clamp(0.85rem, 1.05vw, 1rem);
+		line-height: 1.55;
+	}
+
+	:global(.portfolio-intro > :first-child) {
+		margin-top: 0;
+	}
+
+	:global(.portfolio-intro > :last-child) {
+		margin-bottom: 0;
+	}
+
 	.portfolio-stage {
 		position: relative;
 		height: clamp(34rem, 68svh, 52rem);
@@ -1440,6 +1713,7 @@
 		position: absolute;
 		z-index: auto;
 		inset: 0;
+		transform: translateY(var(--desktop-contact-panel-offset-y, 0px));
 		grid-column: 1 / -1;
 		grid-row: 1;
 		display: grid;
@@ -1589,10 +1863,10 @@
 
 	.object-label {
 		position: absolute;
-		top: calc(var(--main-y) + 6.5rem);
+		top: var(--label-y);
 		left: var(--main-x);
-		width: min(18vw, 15rem);
-		transform: translateX(-50%);
+		width: min(16vw, 15rem);
+		transform: translate(-50%, var(--label-shift));
 		color: #e8bd7a;
 		font-size: clamp(0.7rem, 0.85vw, 0.86rem);
 		font-weight: 600;
@@ -1605,14 +1879,14 @@
 		display: none;
 	}
 
-	.portfolio-stage.focused .content-window {
+	.portfolio-stage.focused:not(.contact-focused) .content-window {
 		position: relative;
 		inset: auto;
 		grid-column: 2;
 		grid-row: 1;
-		align-self: stretch;
-		min-height: calc(100svh - 1rem);
-		height: auto;
+		align-self: start;
+		min-height: 0;
+		height: max-content;
 		margin: 0.5rem 0.75rem;
 		overflow: visible;
 	}
@@ -1747,7 +2021,7 @@
 	}
 
 	.project-detail-header h2 {
-		max-width: 56rem;
+		max-width: min(72rem, 100%);
 		margin: 0 auto 1.4rem;
 	}
 
@@ -1759,18 +2033,47 @@
 	}
 
 	.project-hub-content {
-		margin-top: 1rem;
+		min-width: 0;
 		color: #334155;
 	}
 
+	.project-hub-layout,
+	.project-tab-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+		align-items: start;
+	}
+
+	.project-hub-layout.with-copy:not(.with-media),
+	.project-tab-layout.with-copy:not(.with-media) {
+		display: block;
+	}
+
+	.project-hub-media,
+	.project-tab-media {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1rem;
+	}
+
+	.project-hub-layout.with-media:not(.with-copy) .project-hub-media,
+	.project-tab-layout.with-media:not(.with-copy) .project-tab-media {
+		width: min(100%, 32rem);
+		margin-inline: auto;
+	}
+
 	.project-hub-image {
-		margin: 1.25rem 0;
+		width: 100%;
+		margin: 0;
 	}
 
 	.project-hub-image img {
 		display: block;
 		width: 100%;
-		max-height: 32rem;
+		max-height: 16rem;
 		border-radius: 0.7rem;
 		object-fit: cover;
 	}
@@ -1945,17 +2248,19 @@
 	}
 
 	.project-tab-richtext {
+		min-width: 0;
 		color: #334155;
 	}
 
 	.project-tab-image {
-		margin: 1.5rem 0;
+		width: 100%;
+		margin: 0;
 	}
 
 	.project-tab-image img {
 		display: block;
 		width: 100%;
-		max-height: 40rem;
+		max-height: 20rem;
 		border-radius: 0.7rem;
 		object-fit: contain;
 	}
@@ -1967,12 +2272,48 @@
 		text-align: center;
 	}
 
+	.project-tab-tiktok {
+		width: min(100%, 20rem);
+		min-width: 0;
+		max-width: 20rem;
+		flex: 0 1 20rem;
+		margin: 0;
+	}
+
+	.project-tab-tiktok-row {
+		display: flex;
+		width: 100%;
+		justify-content: flex-end;
+		gap: 0.65rem;
+	}
+
+	.project-tab-tiktok-caption {
+		margin-top: 0.45rem;
+		color: #64748b;
+		font-size: 0.85rem;
+		text-align: center;
+	}
+
+	.project-tab-tiktok-caption :global(p) {
+		margin: 0;
+	}
+
 	.project-tab-video {
 		overflow: hidden;
-		margin: 1.5rem 0;
+		width: 100%;
+		max-width: 32rem;
+		margin: 0;
 		border-radius: 0.7rem;
 		background: #0f172a;
 		aspect-ratio: 16 / 9;
+	}
+
+	.project-tab-video.portrait-video {
+		width: min(100%, 20rem);
+		max-width: 20rem;
+		height: auto;
+		margin-inline: auto;
+		aspect-ratio: 325 / 620;
 	}
 
 	.project-tab-video iframe {
@@ -1982,15 +2323,40 @@
 		border: 0;
 	}
 
-	.project-video-link {
-		display: inline-flex;
-		margin: 1rem 0;
-		padding: 0.7rem 1rem;
-		border-radius: 0.5rem;
-		background: #fde047;
-		color: #0f172a;
-		font-weight: 700;
-		text-decoration: none;
+	@media (min-width: 700px) {
+		.project-hub-layout.with-copy.with-media,
+		.project-tab-layout.with-copy.with-media {
+			display: flow-root;
+		}
+
+		.project-hub-layout.with-copy.with-media .project-hub-media,
+		.project-tab-layout.with-copy.with-media .project-tab-media {
+			float: right;
+			width: min(42.5%, 32rem);
+			margin: 0 0 1.25rem 1.5rem;
+		}
+
+		.project-tab-layout.with-multiple-tiktoks.with-media .project-tab-media {
+			width: min(75%, 48rem);
+		}
+
+		.project-tab-layout.with-multiple-tiktoks.with-media:not(.with-copy) .project-tab-media {
+			width: 100%;
+			max-width: none;
+			margin: 0 0 1.25rem;
+		}
+
+		.project-tab-layout.with-multiple-tiktoks .project-tab-tiktok {
+			flex: 1 1 0;
+			max-width: 20rem;
+		}
+	}
+
+	@media (min-width: 700px) {
+		.portfolio-intro {
+			font-size: clamp(1.02rem, 1.26vw, 1.2rem);
+			text-align: justify;
+		}
 	}
 
 	@media (max-width: 699px) {
@@ -2006,8 +2372,48 @@
 			padding-top: 2rem;
 		}
 
+		.portfolio-heading .portfolio-instruction-mobile {
+			display: inline-block;
+			margin: 0.7rem auto 0;
+		}
+
+		.portfolio-instruction-desktop {
+			display: none;
+		}
+
 		.portfolio-heading h1 {
 			font-size: clamp(1.6rem, 7vw, 2.4rem);
+		}
+
+		.project-hub-layout.with-copy.with-media,
+		.project-tab-layout.with-copy.with-media {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.project-hub-layout.with-copy.with-media .project-hub-media,
+		.project-tab-layout.with-copy.with-media .project-tab-media {
+			float: none;
+			width: 100%;
+			margin: 0 auto;
+		}
+
+		.project-tab-layout.with-multiple-tiktoks.with-media .project-tab-media {
+			width: 100%;
+		}
+
+		.project-tab-tiktok-row {
+			flex-direction: column;
+			align-items: center;
+		}
+
+		.project-tab-tiktok {
+			width: min(100%, 20rem);
+		}
+
+		.project-hub-layout.with-copy.with-media .project-hub-content,
+		.project-tab-layout.with-copy.with-media .project-tab-richtext {
+			order: -1;
 		}
 
 		.portfolio-stage.focused {
@@ -2130,7 +2536,7 @@
 			position: relative;
 			inset: auto;
 			z-index: 4;
-			flex: 1 0 auto;
+			flex: 0 0 auto;
 			width: calc(100% - 1rem);
 			min-height: calc(100svh - 14rem);
 			height: auto;
@@ -2138,6 +2544,11 @@
 			grid-column: auto;
 			grid-row: auto;
 			border-radius: 0.75rem;
+		}
+
+		.portfolio-stage.focused:not(.contact-focused) .content-window {
+			min-height: 0;
+			height: max-content;
 		}
 
 		.portfolio-stage.focused.inline-model .content-window {
@@ -2216,6 +2627,7 @@
 			position: relative;
 			inset: auto;
 			z-index: auto;
+			transform: none;
 			flex: 0 0 auto;
 			width: calc(100% - 1rem);
 			min-height: 0;
@@ -2256,6 +2668,33 @@
 		.portfolio-stage.focused .content-window-body.contact-content .contact-socials {
 			gap: 0.5rem;
 			margin-top: 1rem;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.project-tab-layout.with-tiktoks.with-copy.with-media {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.project-tab-layout.with-tiktoks.with-media .project-tab-media {
+			float: none;
+			width: 100%;
+			margin: 0 auto;
+		}
+
+		.project-tab-layout.with-tiktoks.with-copy.with-media .project-tab-richtext {
+			order: -1;
+		}
+
+		.project-tab-tiktok-row {
+			flex-direction: column;
+			align-items: center;
+		}
+
+		.project-tab-tiktok {
+			width: min(100%, 20rem);
+			flex: 0 1 auto;
 		}
 	}
 

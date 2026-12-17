@@ -44,7 +44,8 @@ export const PORTFOLIO_3D_PRESETS = {
 		inlineObjectDiameter: 104,
 		inlineSelectedObjectDiameter: 64,
 		desktopRailTargetDiameter: 72,
-		desktopObjectVerticalOffset: 10
+		desktopObjectVerticalOffset: 0,
+		desktopContactPanelOffsetY: -200
 	},
 	interaction: {
 		dragRotationX: 0.008,
@@ -179,7 +180,7 @@ const videoProducerItems: SceneItem[] = [
 		kind: 'project',
 		titleEn: 'Building the marketing Foundation for an Indie Game Launch',
 		titlePt: 'Construindo a base de marketing para o lançamento de um jogo indie',
-		aliases: ['building-the-marketing-foundation-for-an-indie-game-launch'],
+		aliases: ['required-games', 'building-the-marketing-foundation-for-an-indie-game-launch'],
 		targetSize: 1.9,
 		startingRotation: { x: 20, y: 13, z: 343 }
 	},
@@ -189,7 +190,7 @@ const videoProducerItems: SceneItem[] = [
 		kind: 'project',
 		titleEn: 'Short-Form Growth Engine',
 		titlePt: 'Motor de crescimento com vídeos curtos',
-		aliases: ['short-form-growth-engine', 'short-fporm-growth-engine'],
+		aliases: ['viral-tiktok', 'short-form-growth-engine', 'short-fporm-growth-engine'],
 		targetSize: 1.8
 	}
 ];

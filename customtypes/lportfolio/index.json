@@ -74,7 +74,23 @@
 						"image": {
 							"type": "Image",
 							"config": {
-								"label": "Image",
+								"label": "Image 1",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"image_2": {
+							"type": "Image",
+							"config": {
+								"label": "Image 2",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"image_3": {
+							"type": "Image",
+							"config": {
+								"label": "Image 3",
 								"constraint": {},
 								"thumbnails": []
 							}
@@ -82,10 +98,169 @@
 						"video_url": {
 							"type": "Link",
 							"config": {
-								"label": "Video URL",
-								"placeholder": "YouTube or Vimeo URL",
+								"label": "Video 1 URL (YouTube or Vimeo)",
+								"placeholder": "Paste a YouTube or Vimeo URL.",
 								"allowTargetBlank": true,
 								"select": null
+							}
+						},
+						"video_url_2": {
+							"type": "Link",
+							"config": {
+								"label": "Video 2 URL (YouTube or Vimeo)",
+								"placeholder": "Paste a YouTube or Vimeo URL.",
+								"allowTargetBlank": true,
+								"select": null
+							}
+						},
+						"video_url_3": {
+							"type": "Link",
+							"config": {
+								"label": "Video 3 URL (YouTube or Vimeo)",
+								"placeholder": "Paste a YouTube or Vimeo URL.",
+								"allowTargetBlank": true,
+								"select": null
+							}
+						},
+						"tiktok_username_1": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 1 — Username",
+								"placeholder": "@username"
+							}
+						},
+						"tiktok_video_id_1": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 1 — Video ID",
+								"placeholder": "Numeric ID from the TikTok video URL"
+							}
+						},
+						"title_tiktok_1": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 1 — Title",
+								"placeholder": ""
+							}
+						},
+						"richtext_for_tiktok_1": {
+							"type": "StructuredText",
+							"config": {
+								"label": "TikTok 1 — Text",
+								"placeholder": "",
+								"allowTargetBlank": true,
+								"multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
+							}
+						},
+						"thumbnail_override_tiktok_1": {
+							"type": "Image",
+							"config": {
+								"label": "TikTok 1 — Placeholder image",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"caption_tiktok_1": {
+							"type": "StructuredText",
+							"config": {
+								"label": "TikTok 1 — Caption",
+								"placeholder": "",
+								"allowTargetBlank": true,
+								"single": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
+							}
+						},
+						"tiktok_username_2": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 2 — Username",
+								"placeholder": "@username"
+							}
+						},
+						"tiktok_video_id_2": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 2 — Video ID",
+								"placeholder": "Numeric ID from the TikTok video URL"
+							}
+						},
+						"title_tiktok_2": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 2 — Title",
+								"placeholder": ""
+							}
+						},
+						"richtext_for_tiktok_2": {
+							"type": "StructuredText",
+							"config": {
+								"label": "TikTok 2 — Text",
+								"placeholder": "",
+								"allowTargetBlank": true,
+								"multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
+							}
+						},
+						"thumbnail_override_tiktok_2": {
+							"type": "Image",
+							"config": {
+								"label": "TikTok 2 — Placeholder image",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"caption_tiktok_2": {
+							"type": "StructuredText",
+							"config": {
+								"label": "TikTok 2 — Caption",
+								"placeholder": "",
+								"allowTargetBlank": true,
+								"single": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
+							}
+						},
+						"tiktok_username_3": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 3 — Username",
+								"placeholder": "@username"
+							}
+						},
+						"tiktok_video_id_3": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 3 — Video ID",
+								"placeholder": "Numeric ID from the TikTok video URL"
+							}
+						},
+						"title_tiktok_3": {
+							"type": "Text",
+							"config": {
+								"label": "TikTok 3 — Title",
+								"placeholder": ""
+							}
+						},
+						"richtext_for_tiktok_3": {
+							"type": "StructuredText",
+							"config": {
+								"label": "TikTok 3 — Text",
+								"placeholder": "",
+								"allowTargetBlank": true,
+								"multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
+							}
+						},
+						"thumbnail_override_tiktok_3": {
+							"type": "Image",
+							"config": {
+								"label": "TikTok 3 — Placeholder image",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"caption_tiktok_3": {
+							"type": "StructuredText",
+							"config": {
+								"label": "TikTok 3 — Caption",
+								"placeholder": "",
+								"allowTargetBlank": true,
+								"single": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
 							}
 						}
 					}
@@ -93,7 +268,7 @@
 			},
 			"slices": {
 				"type": "Slices",
-				"fieldset": "Slice Zone",
+				"fieldset": "Legacy Slice Zone - move content to the correct tab",
 				"config": {
 					"choices": {
 						"tiktok_slice": {
@@ -107,6 +282,138 @@
 						},
 						"image_block": {
 							"type": "SharedSlice"
+						},
+						"content_index": {
+							"type": "SharedSlice"
+						},
+						"experience": {
+							"type": "SharedSlice"
+						},
+						"tech_list": {
+							"type": "SharedSlice"
+						},
+						"biography": {
+							"type": "SharedSlice"
+						},
+						"hero": {
+							"type": "SharedSlice"
+						},
+						"hero2": {
+							"type": "SharedSlice"
+						}
+					}
+				},
+				"outcome_slices": {
+					"type": "Slices",
+					"fieldset": "Outcome",
+					"config": {
+						"choices": {
+							"tiktok_slice": {
+								"type": "SharedSlice"
+							},
+							"videos": {
+								"type": "SharedSlice"
+							},
+							"rich_text": {
+								"type": "SharedSlice"
+							},
+							"image_block": {
+								"type": "SharedSlice"
+							},
+							"content_index": {
+								"type": "SharedSlice"
+							},
+							"experience": {
+								"type": "SharedSlice"
+							},
+							"tech_list": {
+								"type": "SharedSlice"
+							},
+							"biography": {
+								"type": "SharedSlice"
+							},
+							"hero": {
+								"type": "SharedSlice"
+							},
+							"hero2": {
+								"type": "SharedSlice"
+							}
+						}
+					}
+				},
+				"context_slices": {
+					"type": "Slices",
+					"fieldset": "Context",
+					"config": {
+						"choices": {
+							"tiktok_slice": {
+								"type": "SharedSlice"
+							},
+							"videos": {
+								"type": "SharedSlice"
+							},
+							"rich_text": {
+								"type": "SharedSlice"
+							},
+							"image_block": {
+								"type": "SharedSlice"
+							},
+							"content_index": {
+								"type": "SharedSlice"
+							},
+							"experience": {
+								"type": "SharedSlice"
+							},
+							"tech_list": {
+								"type": "SharedSlice"
+							},
+							"biography": {
+								"type": "SharedSlice"
+							},
+							"hero": {
+								"type": "SharedSlice"
+							},
+							"hero2": {
+								"type": "SharedSlice"
+							}
+						}
+					}
+				},
+				"process_slices": {
+					"type": "Slices",
+					"fieldset": "Process",
+					"config": {
+						"choices": {
+							"tiktok_slice": {
+								"type": "SharedSlice"
+							},
+							"videos": {
+								"type": "SharedSlice"
+							},
+							"rich_text": {
+								"type": "SharedSlice"
+							},
+							"image_block": {
+								"type": "SharedSlice"
+							},
+							"content_index": {
+								"type": "SharedSlice"
+							},
+							"experience": {
+								"type": "SharedSlice"
+							},
+							"tech_list": {
+								"type": "SharedSlice"
+							},
+							"biography": {
+								"type": "SharedSlice"
+							},
+							"hero": {
+								"type": "SharedSlice"
+							},
+							"hero2": {
+								"type": "SharedSlice"
+							}
 						}
 					}
 				}
