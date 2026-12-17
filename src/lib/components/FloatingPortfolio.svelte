@@ -1616,7 +1616,7 @@
 
 	.portfolio-heading {
 		position: relative;
-		z-index: 1;
+		z-index: 10;
 		padding: clamp(1.5rem, 4vh, 3rem) 1rem 0;
 		text-align: center;
 	}
@@ -1662,6 +1662,8 @@
 	}
 
 	.portfolio-resume {
+		position: relative;
+		z-index: 10;
 		display: flex;
 		justify-content: center;
 		margin-top: 2rem;
@@ -1700,6 +1702,7 @@
 
 	.portfolio-stage {
 		position: relative;
+		z-index: 1;
 		height: clamp(28rem, 58svh, 44rem); 
 		min-height: 28rem; 
 		margin-top: -4rem; 
