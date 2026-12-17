@@ -505,7 +505,7 @@
 		</p>
 	{/if}
 
-	{#if hoveredChoice}
+	{#if hoveredChoice && hoveredChoice !== 'crown'}
 		<aside class="hover-details" aria-live="polite" aria-atomic="true">
 			<p class="eyebrow">
 				{hoveredChoice === 'video-producer' ? '01' : '02'} · {isPortuguese
@@ -602,7 +602,7 @@
 		color: #e8bd7a;
 		font-size: 0.68rem;
 		font-weight: 700;
-		letter-spacing: 0.17em;
+		letter-spacing: 0em;
 		text-transform: uppercase;
 	}
 
@@ -610,7 +610,7 @@
 		margin: 1rem 0 0;
 		font-size: clamp(1.8rem, 4.4vw, 3.2rem);
 		font-weight: 500;
-		letter-spacing: -0.055em;
+		letter-spacing: 0em;
 		line-height: 0.98;
 	}
 
@@ -634,7 +634,7 @@
 		margin: 0;
 		font-size: clamp(1.6rem, 3.2vw, 2.5rem);
 		font-weight: 600;
-		letter-spacing: -0.045em;
+		letter-spacing: 0em;
 	}
 
 	.hover-details > p:not(.eyebrow) {
@@ -647,7 +647,7 @@
 		color: #e8bd7a;
 		font-size: 0.66rem;
 		font-weight: 700;
-		letter-spacing: 0.14em;
+		letter-spacing: 0em;
 		text-transform: uppercase;
 	}
 
@@ -702,7 +702,7 @@
 		margin: 0;
 		color: #a9a7a5;
 		font-size: 0.72rem;
-		letter-spacing: 0.04em;
+		letter-spacing: 0em;
 		text-align: center;
 		pointer-events: none;
 	}

@@ -1180,6 +1180,7 @@
 		class:inline-model={inlineSelectedModel}
 		class:scrollable={activeItem !== null && stageContentIsScrollable}
 		class="portfolio-stage"
+		class:is-open={Boolean(inlineSelectedModel)}
 		style={`--mobile-selected-object-height:${layout.selectedObjectRowHeight}px;--mobile-contact-object-height:${layout.contactObjectRowHeight}px;--mobile-object-navigation-height:${layout.objectNavigationHeight}px;--desktop-contact-panel-offset-y:${layout.desktopContactPanelOffsetY}px`}
 		bind:this={stage}
 	>
@@ -1628,7 +1629,7 @@
 		margin: 0;
 		font-size: clamp(1.8rem, 4vw, 3rem);
 		font-weight: 500;
-		letter-spacing: -0.05em;
+		letter-spacing: 0em;
 		line-height: 1;
 	}
 
@@ -1663,7 +1664,7 @@
 	.portfolio-resume {
 		display: flex;
 		justify-content: center;
-		margin-top: 1.25rem;
+		margin-top: 2rem;
 	}
 
 	.portfolio-instruction {
@@ -1682,7 +1683,7 @@
 	}
 
 	.portfolio-intro {
-		max-width: min(54rem, 90%);
+		max-width: min(60rem, 90%);
 		margin: 0.65rem auto 0;
 		color: #e4e0dc;
 		font-size: clamp(0.85rem, 1.05vw, 1rem);
@@ -1699,9 +1700,14 @@
 
 	.portfolio-stage {
 		position: relative;
-		height: clamp(34rem, 68svh, 52rem);
-		min-height: 34rem;
+		height: clamp(28rem, 58svh, 44rem); 
+		min-height: 28rem; 
+		margin-top: -4rem; 
 		overflow: hidden;
+	}
+	
+	.portfolio-stage.is-open {
+	margin-top: 0;
 	}
 
 	.portfolio-stage.focused {
@@ -2006,7 +2012,7 @@
 		color: #8a5e28;
 		font-size: 0.72rem;
 		font-weight: 700;
-		letter-spacing: 0.15em;
+		letter-spacing: 0em;
 		text-transform: uppercase;
 	}
 
@@ -2015,7 +2021,7 @@
 		color: #0f172a;
 		font-size: clamp(1.7rem, 3vw, 2.6rem);
 		font-weight: 600;
-		letter-spacing: -0.04em;
+		letter-spacing: 0em;
 		line-height: 1.1;
 	}
 
@@ -2600,7 +2606,7 @@
 		}
 
 		.portfolio-stage.focused.inline-model .project-detail-header.mobile-model-anchor .project-tabs {
-			justify-content: flex-start;
+			justify-content: flex-start;top: 2rem;
 		}
 
 		.portfolio-stage.focused.inline-model .project-tabs .project-tab {
