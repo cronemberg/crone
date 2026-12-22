@@ -29,11 +29,17 @@
 	} from '$lib/portfolio-3d-config';
 
 	type ProjectTabEntry = Content.LportfolioDocument['data']['project_tabs'][number];
-	type ProjectTabEntryWithMedia = ProjectTabEntry & {
+		type ProjectTabEntryWithMedia = ProjectTabEntry & {
 		image_2?: ProjectTabEntry['image'];
 		image_3?: ProjectTabEntry['image'];
+		image_4?: ProjectTabEntry['image'];
+		image_5?: ProjectTabEntry['image'];
 		video_url_2?: ProjectTabEntry['video_url'];
 		video_url_3?: ProjectTabEntry['video_url'];
+		video_url_4?: ProjectTabEntry['video_url'];
+		video_url_5?: ProjectTabEntry['video_url'];
+		media_order?: ProjectTabEntry['tab_label_en'];
+		collapse_other_videos?: boolean;
 		tiktok_username_1?: ProjectTabEntry['tab_label_en'];
 		tiktok_video_id_1?: ProjectTabEntry['tab_label_en'];
 		title_tiktok_1?: ProjectTabEntry['tab_label_en'];
@@ -61,17 +67,22 @@
 		thumbnailUrl: string;
 		caption: ProjectTabEntry['content'] | null;
 	};
+	type ProjectTabMediaItem =
+		| { key: string; kind: 'image'; url: string; alt: string }
+		| { key: string; kind: 'video'; url: string; portrait: boolean }
+		| { key: string; kind: 'tiktok'; video: ProjectTabTiktokVideo };
 	type ProjectTabView = {
 		id: string;
 		labelEn: string;
 		labelPt: string;
 		content: ProjectTabEntry['content'] | null;
-		images: { url: string; alt: string }[];
-		videoUrls: string[];
+		mediaItems: ProjectTabMediaItem[];
+		collapseOtherVideos: boolean;
 		tiktokVideos: ProjectTabTiktokVideo[];
 		slices: PortfolioSlice[];
 		legacyContent: boolean;
 	};
+
 	type ProjectEntry = {
 		id: string;
 		uid: string;
@@ -119,6 +130,11 @@
 	let activeProject: ProjectEntry | null = null;
 	let hubProjects: ProjectEntry[] = [];
 	let activeProjectTabIndex = 0;
+	let activeVideoKey = '';
+	let peekImageKey: string | null = null;
+	let peekOrigins: Record<string, string> = {};
+	let peekStyles: Record<string, string> = {};
+	let peekStartScrollY = 0;
 	let initialRotations: Record<string, RotationDegrees> = {};
 	let stageWidth = 0;
 	let stageHeight = 0;
@@ -178,7 +194,147 @@
 	$: contactEmail = getEmailAddress(emailUrl);
 	$: updateSceneLayout(activeItem, sceneItems);
 
+	function normalizeMediaKey(token: string) {
+		return token.trim().toLowerCase().replace(/[\s_-]+/g, '');
+	}
+
+	function closePeekImage() {
+		peekImageKey = null;
+	}
+
+	function togglePeekImage(key: string, event: MouseEvent) {
+		if (peekImageKey === key) {
+			closePeekImage();
+			return;
+		}
+
+		const trigger = event.currentTarget as HTMLElement | null;
+		if (trigger && typeof window !== 'undefined') {
+			const rect = trigger.getBoundingClientRect();
+			const contentWindow = trigger.closest<HTMLElement>('.content-window');
+			const windowRect = contentWindow?.getBoundingClientRect();
+
+			// Limites horizontais seguros (descontando a barra de rolagem do card à direita)
+			const minLeft = Math.max(12, (windowRect?.left ?? 0) + 12);
+			const maxRight = Math.min(
+				window.innerWidth - 12,
+				(windowRect?.right ?? window.innerWidth) - 22
+			);
+
+			const desiredScale = 2;
+			const maxAvailableWidth = Math.max(rect.width, maxRight - minLeft);
+			const safeScale = Math.min(desiredScale, maxAvailableWidth / rect.width);
+			const deltaWidth = rect.width * (safeScale - 1);
+
+			const slackRight = Math.max(0, maxRight - rect.right);
+			const slackLeft = Math.max(0, rect.left - minLeft);
+
+			let originX = 0;
+			if (deltaWidth > 0) {
+				// Usa o espaço livre da direita primeiro e joga o restante para a esquerda
+				const rightGrowth = Math.min(deltaWidth, slackRight);
+				const leftGrowth = Math.min(slackLeft, deltaWidth - rightGrowth);
+				originX = Math.round((leftGrowth / deltaWidth) * 100);
+			}
+
+			const overflowBottom = rect.top + rect.height * safeScale - (window.innerHeight - 16);
+			const originY = overflowBottom > 0 ? 100 : 0;
+
+			peekStyles = {
+				...peekStyles,
+				[key]: `--peek-origin:${originX}% ${originY}%;--peek-scale:${safeScale.toFixed(3)}`
+			};
+			peekStartScrollY = window.scrollY;
+		}
+
+		peekImageKey = key;
+	}
+
+	function handlePeekKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && peekImageKey) {
+			closePeekImage();
+		}
+	}
+
+	function handlePeekScroll() {
+		if (peekImageKey && Math.abs(window.scrollY - peekStartScrollY) > 120) {
+			closePeekImage();
+		}
+	}
+
+	function handlePeekOutsideClick(event: MouseEvent) {
+		if (!peekImageKey) return;
+		const target = event.target as HTMLElement | null;
+		if (!target?.closest('.peek-image-container.is-peeking')) {
+			closePeekImage();
+		}
+	}
+
+	type ProjectTabMediaGroup =
+		| { id: string; kind: 'single'; item: ProjectTabMediaItem }
+		| { id: string; kind: 'portrait-row'; items: ProjectTabMediaItem[] };
+
+	function isPortraitMediaItem(item: ProjectTabMediaItem) {
+		return item.kind === 'tiktok' || (item.kind === 'video' && item.portrait);
+	}
+
+		function getTabMediaState(tab: ProjectTabView, currentVideoKey: string) {
+		const portraitCount = tab.mediaItems.filter(isPortraitMediaItem).length;
+		const horizontalVideos = tab.mediaItems.filter(
+			(item): item is Extract<ProjectTabMediaItem, { kind: 'video' }> =>
+				item.kind === 'video' && !item.portrait
+		);
+		const hasMultipleHorizontalVideos =
+			horizontalVideos.length > 1 && tab.collapseOtherVideos;
+		const activeHorizontalKey = horizontalVideos.some((v) => v.key === currentVideoKey)
+			? currentVideoKey
+			: (horizontalVideos[0]?.key ?? '');
+
+		const mediaGroups: ProjectTabMediaGroup[] = [];
+		let portraitBuffer: ProjectTabMediaItem[] = [];
+
+		const flushPortraitBuffer = () => {
+			if (!portraitBuffer.length) return;
+			if (portraitBuffer.length === 1 && portraitBuffer[0].kind === 'video') {
+				mediaGroups.push({
+					id: portraitBuffer[0].key,
+					kind: 'single',
+					item: portraitBuffer[0]
+				});
+			} else {
+				mediaGroups.push({
+					id: portraitBuffer.map((i) => i.key).join('-'),
+					kind: 'portrait-row',
+					items: [...portraitBuffer]
+				});
+			}
+			portraitBuffer = [];
+		};
+
+		for (const item of tab.mediaItems) {
+			if (isPortraitMediaItem(item)) {
+				portraitBuffer.push(item);
+				if (portraitBuffer.length === 3) {
+					flushPortraitBuffer();
+				}
+			} else {
+				flushPortraitBuffer();
+				mediaGroups.push({ id: item.key, kind: 'single', item });
+			}
+		}
+		flushPortraitBuffer();
+
+		return {
+			portraitCount,
+			hasMultipleHorizontalVideos,
+			activeHorizontalKey,
+			mediaGroups
+		};
+	}
+
+
 	function getProjectTabs(project: ProjectEntry): ProjectTabView[] {
+	
 		const slicesByTab = [
 			project.tabSlices.outcome,
 			project.tabSlices.context,
@@ -193,14 +349,37 @@
 				tab?.tab_label_en || tab?.tab_label_pt || defaultLabel?.en || `Section ${index + 1}`;
 			const portugueseLabel =
 				tab?.tab_label_pt || tab?.tab_label_en || defaultLabel?.pt || `Seção ${index + 1}`;
-			const images = [tab?.image, tab?.image_2, tab?.image_3].flatMap((image) =>
-				image?.url ? [{ url: image.url, alt: image.alt || '' }] : []
+
+			const rawImages = [tab?.image, tab?.image_2, tab?.image_3, tab?.image_4, tab?.image_5];
+			const imageItems: ProjectTabMediaItem[] = rawImages.flatMap((image, idx) =>
+				image?.url
+					? [{ key: `image${idx + 1}`, kind: 'image', url: image.url, alt: image.alt || '' }]
+					: []
 			);
-			const videoUrls = [tab?.video_url, tab?.video_url_2, tab?.video_url_3].flatMap((video) =>
-				video && isFilled.link(video) && video.url ? [video.url] : []
+
+			const rawVideos = [
+				tab?.video_url,
+				tab?.video_url_2,
+				tab?.video_url_3,
+				tab?.video_url_4,
+				tab?.video_url_5
+			];
+			const videoItems: ProjectTabMediaItem[] = rawVideos.flatMap((video, idx) =>
+				video && isFilled.link(video) && video.url
+					? [
+							{
+								key: `video${idx + 1}`,
+								kind: 'video',
+								url: video.url,
+								portrait: isPortraitVideo(video.url)
+							}
+						]
+					: []
 			);
-			const tiktokVideos = [
+
+			const tiktokEntries = [
 				{
+					key: 'tiktok1',
 					videoId: tab?.tiktok_video_id_1,
 					username: tab?.tiktok_username_1,
 					title: tab?.title_tiktok_1,
@@ -209,6 +388,7 @@
 					caption: tab?.caption_tiktok_1
 				},
 				{
+					key: 'tiktok2',
 					videoId: tab?.tiktok_video_id_2,
 					username: tab?.tiktok_username_2,
 					title: tab?.title_tiktok_2,
@@ -217,6 +397,7 @@
 					caption: tab?.caption_tiktok_2
 				},
 				{
+					key: 'tiktok3',
 					videoId: tab?.tiktok_video_id_3,
 					username: tab?.tiktok_username_3,
 					title: tab?.title_tiktok_3,
@@ -224,30 +405,60 @@
 					thumbnail: tab?.thumbnail_override_tiktok_3,
 					caption: tab?.caption_tiktok_3
 				}
-			].flatMap((video) => {
-				const videoId = video.videoId?.trim();
+			].flatMap((entry) => {
+				const videoId = entry.videoId?.trim();
 				if (!videoId) return [];
-
 				return [
 					{
-						videoId,
-						username: video.username || '@osunga',
-						title: video.title || 'TikTok video',
-						richText: video.richText ?? null,
-						thumbnailUrl: video.thumbnail?.url || '',
-						caption: video.caption ?? null
+						key: entry.key,
+						video: {
+							videoId,
+							username: entry.username || '@osunga',
+							title: entry.title || 'TikTok video',
+							richText: entry.richText ?? null,
+							thumbnailUrl: entry.thumbnail?.url || '',
+							caption: entry.caption ?? null
+						}
 					}
 				];
 			});
+
+			const tiktokItems: ProjectTabMediaItem[] = tiktokEntries.map(({ key, video }) => ({
+				key,
+				kind: 'tiktok',
+				video
+			}));
+
+			const allItems = [...imageItems, ...videoItems, ...tiktokItems];
+			const itemsByKey = new Map(allItems.map((item) => [item.key, item]));
+			const orderedItems: ProjectTabMediaItem[] = [];
+			const usedKeys = new Set<string>();
+
+			if (tab?.media_order) {
+				for (const token of tab.media_order.split(',')) {
+					const normalized = normalizeMediaKey(token);
+					const item = itemsByKey.get(normalized);
+					if (item && !usedKeys.has(item.key)) {
+						orderedItems.push(item);
+						usedKeys.add(item.key);
+					}
+				}
+			}
+
+			for (const item of allItems) {
+				if (!usedKeys.has(item.key)) {
+					orderedItems.push(item);
+				}
+			}
 
 			return {
 				id: tab ? `prismic-${index}` : `default-${index}`,
 				labelEn: englishLabel,
 				labelPt: portugueseLabel,
 				content: tab?.content ?? null,
-				images,
-				videoUrls,
-				tiktokVideos,
+				mediaItems: orderedItems,
+				collapseOtherVideos: Boolean(tab?.collapse_other_videos),
+				tiktokVideos: tiktokEntries.map((entry) => entry.video),
 				slices: slicesByTab[index] ?? [],
 				legacyContent: index === 0 && project.tabs.length === 0
 			};
@@ -455,13 +666,14 @@
 	}
 
 	function openItem(item: SceneItem) {
+		closePeekImage();
 		activeItem = item;
 		activeProject =
 			item.kind === 'project' || item.kind === 'sample'
 				? (findProject(item) ?? (item.kind === 'sample' ? createSampleProject(item) : null))
 				: null;
 		activeProjectTabIndex = 0;
-		hoveredId = null;
+		activeVideoKey = '';
 		requestAnimationFrame(() => updateSceneLayout(activeItem, sceneItems));
 	}
 
@@ -486,11 +698,14 @@
 	}
 
 	function showProject(project: ProjectEntry) {
+		closePeekImage();
 		activeProject = project;
 		activeProjectTabIndex = 0;
+		activeVideoKey = '';
 	}
 
 	function backToAllObjects() {
+		closePeekImage();
 		activeItem = null;
 		activeProject = null;
 		hoveredId = null;
@@ -686,6 +901,74 @@
 			`--main-x-mobile:${((mobileColumn + 0.5) / columns) * 100}%`,
 			`--main-y-mobile:${((mobileRow + 0.5) / rows) * 100}%`
 		].join(';');
+	}
+	function autoFlowMedia(node: HTMLElement) {
+	const mediaContainer = node.querySelector<HTMLElement>('.project-tab-media');
+	const richText = node.querySelector<HTMLElement>('.project-tab-richtext');
+	const overflowContainer = node.querySelector<HTMLElement>('.project-tab-media-overflow');
+
+	if (!mediaContainer || !richText || !overflowContainer) return;
+
+	const entries = Array.from(
+		mediaContainer.querySelectorAll<HTMLElement>(
+			':scope > .project-tab-image, :scope > .project-tab-video, :scope > .project-tab-tiktok-row'
+		)
+	).map((element) => ({
+		element,
+		parent: element.parentElement as HTMLElement
+	}));
+
+
+
+	if (entries.length <= 1) return;
+
+	let frame = 0;
+
+	function recalculate() {
+		for (const { element, parent } of entries) {
+			if (element.parentElement !== parent) parent.appendChild(element);
+		}
+
+		if (window.innerWidth < layout.mobileBreakpoint) return;
+
+		const nodeTop = node.getBoundingClientRect().top;
+		const textBottom = richText!.getBoundingClientRect().bottom - nodeTop;
+		let overflowStarted = false;
+
+		entries.forEach(({ element }, index) => {
+			if (index === 0) return;
+
+			if (!overflowStarted) {
+				const itemTop = element.getBoundingClientRect().top - nodeTop;
+				if (itemTop >= textBottom - 16) {
+					overflowStarted = true;
+				}
+			}
+
+			if (overflowStarted) {
+				overflowContainer!.appendChild(element);
+			}
+		});
+	}
+
+	function scheduleRecalculate() {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(recalculate);
+		}
+
+		const observer = new ResizeObserver(scheduleRecalculate);
+		observer.observe(node);
+		observer.observe(richText);
+		for (const { element } of entries) observer.observe(element);
+
+		scheduleRecalculate();
+
+		return {
+			destroy() {
+				cancelAnimationFrame(frame);
+				observer.disconnect();
+			}
+		};
 	}
 
 	onMount(() => {
@@ -890,7 +1173,8 @@
 				const deltaX = event.clientX - lastPointerX;
 				const deltaY = event.clientY - lastPointerY;
 				dragDistance += Math.abs(deltaX) + Math.abs(deltaY);
-				if (dragDistance > 4) {
+				const dragThreshold = event.pointerType === 'touch' ? 12 : 4;
+				if (dragDistance > dragThreshold) {
 					draggingModel.rotation.y += deltaX * interaction.dragRotationY;
 					draggingModel.rotation.x += deltaY * interaction.dragRotationX;
 				}
@@ -913,22 +1197,36 @@
 			lastPointerX = event.clientX;
 			lastPointerY = event.clientY;
 			dragDistance = 0;
-			canvas.setPointerCapture(event.pointerId);
+			if (event.pointerType !== 'touch') {
+				canvas.setPointerCapture(event.pointerId);
+			}
 		}
 
 		function handlePointerUp(event: PointerEvent) {
 			if (!draggingModel || event.pointerId !== draggingPointerId) return;
 			if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-			if (dragDistance > 4) {
-				suppressClick = true;
-				clickSuppressionTimer = window.setTimeout(() => {
-					suppressClick = false;
-					clickSuppressionTimer = undefined;
-				}, 250);
-			}
+			const tappedModel = draggingModel;
+			const dragThreshold = event.pointerType === 'touch' ? 12 : 4;
+			const wasTap = dragDistance <= dragThreshold;
 			draggingModel = undefined;
 			draggingPointerId = undefined;
+
+			suppressClick = true;
+			if (clickSuppressionTimer !== undefined) window.clearTimeout(clickSuppressionTimer);
+			clickSuppressionTimer = window.setTimeout(() => {
+				suppressClick = false;
+				clickSuppressionTimer = undefined;
+			}, 300);
+
+			if (wasTap) {
+				const itemId = tappedModel.userData.itemId;
+				if (typeof itemId === 'string') {
+					if (activeItem?.id === itemId) backToAllObjects();
+					else openItemById(itemId);
+				}
+			}
 		}
+
 
 		function handleClick() {
 			if (suppressClick) {
@@ -1159,6 +1457,12 @@
 	});
 </script>
 
+<svelte:window
+	on:keydown={handlePeekKeydown}
+	on:scroll|passive={handlePeekScroll}
+	on:click={handlePeekOutsideClick}
+/>
+
 <section
 	class="portfolio-page"
 	aria-label={isPortuguese ? 'Portfólio interativo' : 'Interactive portfolio'}
@@ -1333,7 +1637,7 @@
 								</a>
 							{/if}
 						</div>
-					{:else if activeItem.kind === 'projects' && !activeProject}
+										{:else if activeItem.kind === 'projects' && !activeProject}
 						<header class="project-detail-header mobile-model-anchor" bind:this={mobileModelAnchor}>
 							<p class="content-eyebrow">
 								{portfolioHub?.eyebrow || (isPortuguese ? 'PORTFÓLIO' : 'PORTFOLIO')}
@@ -1351,12 +1655,32 @@
 							{#if portfolioHub?.image || portfolioHub?.videoUrl}
 								<div class="project-hub-media">
 									{#if portfolioHub?.image}
-										<figure class="project-hub-image">
-											<img
-												src={portfolioHub.image.url}
-												alt={portfolioHub.image.alt}
-												loading="lazy"
-											/>
+										{@const hubPeekKey = `hub-${activeItem.id}`}
+										{@const isPeeking = peekImageKey === hubPeekKey}
+										<figure
+											class="project-hub-image peek-image-container"
+											class:is-peeking={isPeeking}
+											style={peekStyles[hubPeekKey]}
+										>
+											<button
+												type="button"
+												class="peek-image-trigger"
+												aria-expanded={isPeeking}
+												aria-label={isPeeking
+													? isPortuguese
+														? 'Reduzir imagem'
+														: 'Shrink image'
+													: isPortuguese
+														? 'Ampliar imagem'
+														: 'Enlarge image'}
+												on:click|stopPropagation={(event) => togglePeekImage(hubPeekKey, event)}
+											>
+												<img
+													src={portfolioHub.image.url}
+													alt={portfolioHub.image.alt}
+													loading="lazy"
+												/>
+											</button>
 										</figure>
 									{/if}
 									{#if portfolioHub?.videoUrl}
@@ -1445,7 +1769,10 @@
 												role="tab"
 												aria-selected={index === activeProjectTabIndex}
 												aria-controls="project-tab-panel"
-												on:click={() => (activeProjectTabIndex = index)}
+												on:click={() => {
+																	activeProjectTabIndex = index;
+																	activeVideoKey = '';
+																}}
 											>
 												{activeProjectTabLabels[index]}
 											</button>
@@ -1466,114 +1793,169 @@
 											: 'Content for this section will be added soon.'}
 									</p>
 								{:else if activeProjectTab}
-									<div
-										class="project-tab-layout"
-										class:with-copy={Boolean(
-											(activeProjectTab.content && isFilled.richText(activeProjectTab.content)) ||
-												activeProjectTab.tiktokVideos.some(
-													(video) => video.richText && isFilled.richText(video.richText)
-												)
-										)}
-										class:with-media={Boolean(
-											activeProjectTab.images.length ||
-												activeProjectTab.videoUrls.length ||
-												activeProjectTab.tiktokVideos.length
-										)}
-										class:with-tiktoks={activeProjectTab.tiktokVideos.length > 0 ||
-											activeProjectTab.videoUrls.some(isPortraitVideo)}
-										class:with-multiple-tiktoks={activeProjectTab.tiktokVideos.length > 1 ||
-											activeProjectTab.videoUrls.filter(isPortraitVideo).length > 1}
-									>
-										{#if activeProjectTab.images.length || activeProjectTab.videoUrls.length || activeProjectTab.tiktokVideos.length}
-											<div class="project-tab-media">
-												{#each activeProjectTab.images as image, imageIndex (`${image.url}-${imageIndex}`)}
-													<figure class="project-tab-image">
-														<img src={image.url} alt={image.alt} loading="lazy" />
-														{#if image.alt}<figcaption>{image.alt}</figcaption>{/if}
-													</figure>
-												{/each}
-												{#if activeProjectTab.videoUrls.length}
-													{@const hasMultiplePortraitVideos =
-														activeProjectTab.videoUrls.filter(isPortraitVideo).length > 1}
-													<div
-														class="project-tab-videos-group"
-														class:project-tab-tiktok-row={hasMultiplePortraitVideos}
-													>
-														{#each activeProjectTab.videoUrls as videoUrl, videoIndex (`${videoUrl}-${videoIndex}`)}
-															{@const tiktokVideo = getTikTokDetails(videoUrl)}
-															{@const videoEmbedUrl = tiktokVideo ? '' : getVideoEmbedUrl(videoUrl)}
-															{@const portrait = isPortraitVideo(videoUrl)}
-															<div
-																class="project-tab-video"
-																class:portrait-video={portrait}
+									{@const mediaState = getTabMediaState(activeProjectTab, activeVideoKey)}
+									{#key `${activeProject.uid}-${activeProjectTabIndex}-${activeVideoKey}`}
+										<div
+											class="project-tab-layout"
+											use:autoFlowMedia
+
+											class:with-copy={Boolean(
+												(activeProjectTab.content && isFilled.richText(activeProjectTab.content)) ||
+													activeProjectTab.tiktokVideos.some(
+														(video) => video.richText && isFilled.richText(video.richText)
+													)
+											)}
+											class:with-media={activeProjectTab.mediaItems.length > 0}
+											class:with-tiktoks={mediaState.portraitCount > 0}
+											class:with-multiple-tiktoks={mediaState.portraitCount > 1}
+										>
+											{#if activeProjectTab.mediaItems.length}
+												<div class="project-tab-media">
+													{#each mediaState.mediaGroups as group (group.id)}
+														{#if group.kind === 'portrait-row'}
+															<div class="project-tab-tiktok-row">
+																{#each group.items as item (item.key)}
+																	{#if item.kind === 'tiktok'}
+																		<figure class="project-tab-tiktok">
+																			<div class="project-tab-video portrait-video">
+																				<TikTokPlayer
+																					videoId={item.video.videoId}
+																					username={item.video.username}
+																					title={item.video.title}
+																					thumbnailUrl={item.video.thumbnailUrl}
+																				/>
+																			</div>
+																			{#if item.video.caption && isFilled.richText(item.video.caption)}
+																				<figcaption class="project-tab-tiktok-caption">
+																					<PrismicRichText field={item.video.caption} />
+																				</figcaption>
+																			{/if}
+																		</figure>
+																	{:else if item.kind === 'video'}
+																		{@const videoEmbedUrl = getVideoEmbedUrl(item.url)}
+																		<div class="project-tab-video portrait-video">
+																			{#if videoEmbedUrl}
+																				<iframe
+																					src={videoEmbedUrl}
+																					title={`${activeProjectTabLabels[activeProjectTabIndex]} ${item.key}`}
+																					loading="lazy"
+																					allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+																					allowfullscreen
+																				></iframe>
+																			{:else}
+																				<p class="coming-soon">
+																					{isPortuguese
+																						? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
+																						: 'Invalid video URL. Use YouTube or Vimeo.'}
+																				</p>
+																			{/if}
+																		</div>
+																	{/if}
+																{/each}
+															</div>
+													{:else if group.item.kind === 'image'}
+														{@const imagePeekKey = `${activeProject.uid}-${activeProjectTabIndex}-${group.item.key}`}
+														{@const isPeeking = peekImageKey === imagePeekKey}
+														<figure
+															class="project-tab-image peek-image-container"
+															class:is-peeking={isPeeking}
+															style={peekStyles[imagePeekKey]}
+														>
+															<button
+																type="button"
+																class="peek-image-trigger"
+																aria-expanded={isPeeking}
+																aria-label={isPeeking
+																	? isPortuguese
+																		? 'Reduzir imagem'
+																		: 'Shrink image'
+																	: isPortuguese
+																		? 'Ampliar imagem'
+																		: 'Enlarge image'}
+																on:click|stopPropagation={(event) => togglePeekImage(imagePeekKey, event)}
 															>
-																{#if tiktokVideo}
-																	<p class="coming-soon">
-																		{isPortuguese
-																			? 'Use os campos TikTok separados desta aba para este vídeo.'
-																			: 'Use this tab’s separate TikTok fields for this video.'}
-																	</p>
-																{:else if videoEmbedUrl}
+																<img src={group.item.url} alt={group.item.alt} loading="lazy" />
+															</button>
+															{#if group.item.alt}<figcaption>{group.item.alt}</figcaption>{/if}
+														</figure>
+														{:else if group.item.kind === 'video'}
+															{@const tiktokVideo = getTikTokDetails(group.item.url)}
+															{@const videoEmbedUrl = tiktokVideo ? '' : getVideoEmbedUrl(group.item.url)}
+															{@const isCropped =
+																!group.item.portrait &&
+																mediaState.hasMultipleHorizontalVideos &&
+																group.item.key !== mediaState.activeHorizontalKey}
+															{#if isCropped && videoEmbedUrl}
+																<div class="project-tab-video cropped-video">
 																	<iframe
 																		src={videoEmbedUrl}
-																		title={`${activeProjectTabLabels[activeProjectTabIndex]} video ${videoIndex + 1}`}
+																		title={`${activeProjectTabLabels[activeProjectTabIndex]} ${group.item.key}`}
 																		loading="lazy"
-																		allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-																		allowfullscreen
+																		tabindex="-1"
 																	></iframe>
-																{:else}
-																	<p class="coming-soon">
-																		{isPortuguese
-																			? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
-																			: 'Invalid video URL. Use YouTube or Vimeo.'}
-																	</p>
-																{/if}
-															</div>
-														{/each}
-													</div>
-												{/if}
-												{#if activeProjectTab.tiktokVideos.length}
-													<div class="project-tab-tiktok-row">
-														{#each activeProjectTab.tiktokVideos as video, videoIndex (`${video.videoId}-${videoIndex}`)}
-															<figure class="project-tab-tiktok">
-																<div class="project-tab-video portrait-video">
-																	<TikTokPlayer
-																		videoId={video.videoId}
-																		username={video.username}
-																		title={video.title}
-																		thumbnailUrl={video.thumbnailUrl}
-																	/>
+																	<button
+																		type="button"
+																		class="cropped-video-overlay"
+																		aria-label={isPortuguese
+																			? `Destacar ${group.item.key}`
+																			: `Focus ${group.item.key}`}
+																		on:click={() => (activeVideoKey = group.item.key)}
+																	></button>
 																</div>
-																{#if video.caption && isFilled.richText(video.caption)}
-																	<figcaption class="project-tab-tiktok-caption">
-																		<PrismicRichText field={video.caption} />
-																	</figcaption>
-																{/if}
-															</figure>
-														{/each}
-													</div>
-												{/if}
-											</div>
-										{/if}
-										{#if activeProjectTab.content && isFilled.richText(activeProjectTab.content)}
-											<div class="project-tab-richtext prose prose-lg max-w-none">
-												<PrismicRichText field={activeProjectTab.content} />
-											</div>
-										{/if}
-										{#each activeProjectTab.tiktokVideos as video, videoIndex (`tiktok-copy-${video.videoId}-${videoIndex}`)}
-											{#if video.richText && isFilled.richText(video.richText)}
-												<div class="project-tab-richtext prose prose-lg max-w-none">
-													<PrismicRichText field={video.richText} />
+															{:else}
+																<div
+																	class="project-tab-video"
+																	class:portrait-video={group.item.portrait}
+																>
+																	{#if tiktokVideo}
+																		<p class="coming-soon">
+																			{isPortuguese
+																				? 'Use os campos TikTok separados desta aba para este vídeo.'
+																				: 'Use this tab’s separate TikTok fields for this video.'}
+																		</p>
+																	{:else if videoEmbedUrl}
+																		<iframe
+																			src={videoEmbedUrl}
+																			title={`${activeProjectTabLabels[activeProjectTabIndex]} ${group.item.key}`}
+																			loading="lazy"
+																			allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+																			allowfullscreen
+																		></iframe>
+																	{:else}
+																		<p class="coming-soon">
+																			{isPortuguese
+																				? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
+																				: 'Invalid video URL. Use YouTube or Vimeo.'}
+																		</p>
+																	{/if}
+																</div>
+															{/if}
+														{/if}
+													{/each}
 												</div>
 											{/if}
-										{/each}
-									</div>
+											{#if activeProjectTab.content && isFilled.richText(activeProjectTab.content)}
+												<div class="project-tab-richtext prose prose-lg max-w-none">
+													<PrismicRichText field={activeProjectTab.content} />
+												</div>
+											{/if}
+											{#each activeProjectTab.tiktokVideos as video, videoIndex (`tiktok-copy-${video.videoId}-${videoIndex}`)}
+												{#if video.richText && isFilled.richText(video.richText)}
+													<div class="project-tab-richtext prose prose-lg max-w-none">
+														<PrismicRichText field={video.richText} />
+													</div>
+												{/if}
+											{/each}
+
+											<div class="project-tab-media-overflow"></div>
+										</div>
+									{/key}
 									{#if activeProjectTab.slices.length}
 										<div class="project-slices prose prose-lg max-w-none">
 											<PortfolioProjectSlices slices={activeProjectTab.slices} {lang} />
 										</div>
 									{/if}
-									{#if (!activeProjectTab.content || !isFilled.richText(activeProjectTab.content)) && !activeProjectTab.images.length && !activeProjectTab.videoUrls.length && !activeProjectTab.tiktokVideos.length && !activeProjectTab.slices.length}
+									{#if (!activeProjectTab.content || !isFilled.richText(activeProjectTab.content)) && !activeProjectTab.mediaItems.length && !activeProjectTab.slices.length}
 										<p class="coming-soon">
 											{isPortuguese
 												? `Adicione conteúdo na aba "${activeProjectTabLabels[activeProjectTabIndex]}" deste projeto no Prismic.`
@@ -1636,6 +2018,7 @@
 		</p>
 	{/if}
 </section>
+
 
 <style>
 	:global(main:has(.portfolio-stage.focused)) {
@@ -2394,6 +2777,89 @@
 		border: 0;
 	}
 
+	.cropped-videos-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	width: 100%;
+	max-width: 32rem;
+	}
+
+	.project-tab-video.cropped-video {
+		position: relative;
+		height: 4.5rem; /* Corta o container para ~1/4 da altura, exibindo só o cabeçalho */
+		aspect-ratio: auto;
+		cursor: pointer;
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		transition:
+			transform 180ms ease,
+			border-color 180ms ease,
+			box-shadow 180ms ease;
+	}
+
+	.project-tab-video.cropped-video:hover {
+		transform: translateY(-2px);
+		border-color: #e8bd7a;
+		box-shadow: 0 0.4rem 1rem rgba(2, 6, 23, 0.25);
+	}
+
+	/* Mantém o iframe na proporção real 16:9 ancorado no topo para não distorcer */
+	.project-tab-video.cropped-video iframe {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		pointer-events: none;
+	}
+
+	/* Camada clicável por cima do iframe para permitir a troca sem dar play */
+	.cropped-video-overlay {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		width: 100%;
+		height: 100%;
+		border: 0;
+		background: linear-gradient(to bottom, transparent 40%, rgba(15, 23, 42, 0.35) 100%);
+		cursor: pointer;
+	}
+
+	.cropped-video-overlay:focus-visible {
+		outline: 2px solid #e8bd7a;
+		outline-offset: -2px;
+	}
+	.project-tab-media-overflow {
+	clear: both;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 1rem;
+	align-items: start;
+	width: 100%;
+	padding-top: 1rem;
+	}
+
+	.project-tab-media-overflow:empty,
+	.cropped-videos-stack:empty,
+	.project-tab-tiktok-row:empty,
+	.project-tab-videos-group:empty {
+		display: none;
+	}
+
+	.project-tab-media-overflow .project-tab-video {
+		max-width: none;
+	}
+
+	.project-tab-media-overflow .project-tab-tiktok,
+	.project-tab-media-overflow .project-tab-video.portrait-video {
+		width: 100%;
+		max-width: 20rem;
+		height: auto;
+		aspect-ratio: 9 / 16;
+		margin-inline: auto;
+	}
+
 	@media (min-width: 700px) {
 		.project-hub-layout.with-copy.with-media,
 		.project-tab-layout.with-copy.with-media {
@@ -2792,4 +3258,104 @@
 			opacity: 1;
 		}
 	}
+
+	.project-tab-media-overflow .project-tab-tiktok,
+	.project-tab-media-overflow .project-tab-video.portrait-video {
+		width: 100%;
+		max-width: 20rem;
+		height: auto;
+		aspect-ratio: 9 / 16;
+		margin-inline: auto;
+	}
+
+	.project-tab-media .project-tab-video.cropped-video,
+	.project-tab-media-overflow .project-tab-video.cropped-video {
+		width: 100%;
+		max-width: 32rem;
+	}
+	.portfolio-page {
+		color: #f3efe8;
+		overflow-x: clip;
+	}
+
+	.content-window:has(.peek-image-container.is-peeking) {
+		z-index: 30;
+	}
+
+	.peek-image-container {
+		position: relative;
+		z-index: 1;
+		transition: z-index 0s linear 320ms;
+	}
+
+	.peek-image-trigger {
+		display: block;
+		width: fit-content;
+		max-width: 100%;
+		margin-inline: auto;
+		padding: 0;
+		border: 0;
+		border-radius: 0.7rem;
+		background: transparent;
+		cursor: zoom-in;
+		transform: scale(1);
+		transform-origin: var(--peek-origin, top left);
+		transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+		will-change: transform;
+	}
+
+	.peek-image-trigger img {
+		box-shadow: 0 0 0 rgba(2, 6, 23, 0);
+		transition: box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.peek-image-trigger:focus-visible {
+		outline: 2px solid #b7791f;
+		outline-offset: 3px;
+	}
+
+	.peek-image-container.is-peeking {
+		z-index: 40;
+		transition: z-index 0s linear 0s;
+	}
+
+	.peek-image-container.is-peeking .peek-image-trigger {
+		cursor: zoom-out;
+	}
+
+	.peek-image-container.is-peeking .peek-image-trigger img {
+		box-shadow:
+			0 1.4rem 3.2rem rgba(2, 6, 23, 0.28),
+			0 0.35rem 1rem rgba(2, 6, 23, 0.14);
+	}
+
+	@media (min-width: 768px) {
+		.peek-image-container.is-peeking .peek-image-trigger {
+			transform: scale(var(--peek-scale, 2));
+		}
+	}
+
+
+	@media (max-width: 767px) {
+		.peek-image-container.is-peeking {
+			width: calc(100% + 2rem);
+			max-width: none;
+			margin-inline: -1rem;
+		}
+
+		.peek-image-container.is-peeking .peek-image-trigger,
+		.peek-image-container.is-peeking .peek-image-trigger img {
+			width: 100%;
+			border-radius: 0;
+			max-height: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.peek-image-trigger,
+		.peek-image-trigger img {
+			transition: none;
+		}
+	}
+
 </style>

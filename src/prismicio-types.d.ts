@@ -39,6 +39,16 @@ export interface LportfolioDocumentDataProjectTabsItem {
 	content: prismic.RichTextField;
 
 	/**
+	 * Media Order field in *LPortfolio → Project Tabs*
+	 *
+	 * - **Field Type**: Text
+	 * - **Placeholder**: Write the order like (image1..image5, video1..video5, tiktok1..tiktok3)
+	 * - **API ID Path**: lportfolio.project_tabs[].media_order
+	 * - **Documentation**: https://prismic.io/docs/field#key-text
+	 */
+	media_order: prismic.KeyTextField;
+
+	/**
 	 * Image 1 field in *LPortfolio → Project Tabs*
 	 *
 	 * - **Field Type**: Image
@@ -69,6 +79,26 @@ export interface LportfolioDocumentDataProjectTabsItem {
 	image_3: prismic.ImageField<never>;
 
 	/**
+	 * Image 4 field in *LPortfolio → Project Tabs*
+	 *
+	 * - **Field Type**: Image
+	 * - **Placeholder**: *None*
+	 * - **API ID Path**: lportfolio.project_tabs[].image_4
+	 * - **Documentation**: https://prismic.io/docs/field#image
+	 */
+	image_4: prismic.ImageField<never>;
+
+	/**
+	 * Image 5 field in *LPortfolio → Project Tabs*
+	 *
+	 * - **Field Type**: Image
+	 * - **Placeholder**: *None*
+	 * - **API ID Path**: lportfolio.project_tabs[].image_5
+	 * - **Documentation**: https://prismic.io/docs/field#image
+	 */
+	image_5: prismic.ImageField<never>;
+
+	/**
 	 * Video 1 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
 	 *
 	 * - **Field Type**: Link
@@ -97,6 +127,37 @@ export interface LportfolioDocumentDataProjectTabsItem {
 	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
 	 */
 	video_url_3: prismic.LinkField;
+
+	/**
+	 * Video 4 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
+	 *
+	 * - **Field Type**: Link
+	 * - **Placeholder**: *None*
+	 * - **API ID Path**: lportfolio.project_tabs[].video_url_4
+	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
+	 */
+	video_url_4: prismic.LinkField;
+
+	/**
+	 * Video 5 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
+	 *
+	 * - **Field Type**: Link
+	 * - **Placeholder**: *None*
+	 * - **API ID Path**: lportfolio.project_tabs[].video_url_5
+	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
+	 */
+	video_url_5: prismic.LinkField;
+
+	/**
+	 * Collapse Other Videos field in *LPortfolio → Project Tabs*
+	 *
+	 * - **Field Type**: Boolean
+	 * - **Placeholder**: *None*
+	 * - **Default Value**: false
+	 * - **API ID Path**: lportfolio.project_tabs[].collapse_other_videos
+	 * - **Documentation**: https://prismic.io/docs/field#boolean
+	 */
+	collapse_other_videos: prismic.BooleanField;
 
 	/**
 	 * TikTok 1 — Username field in *LPortfolio → Project Tabs*
@@ -351,7 +412,7 @@ interface LportfolioDocumentData {
 	project_tabs: prismic.GroupField<Simplify<LportfolioDocumentDataProjectTabsItem>>;
 
 	/**
-	 * Legacy Slice Zone - move content to the correct tab field in *LPortfolio*
+	 * Slice Zone field in *LPortfolio*
 	 *
 	 * - **Field Type**: Slice Zone
 	 * - **Placeholder**: *None*

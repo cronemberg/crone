@@ -71,6 +71,13 @@
 								"labels": ["codespan"]
 							}
 						},
+						"media_order": {
+							"type": "Text",
+							"config": {
+								"label": "Media Order",
+								"placeholder": "Write the order like (image1..image5, video1..video5, tiktok1..tiktok3)"
+							}
+						},
 						"image": {
 							"type": "Image",
 							"config": {
@@ -91,6 +98,22 @@
 							"type": "Image",
 							"config": {
 								"label": "Image 3",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"image_4": {
+							"type": "Image",
+							"config": {
+								"label": "Image 4",
+								"constraint": {},
+								"thumbnails": []
+							}
+						},
+						"image_5": {
+							"type": "Image",
+							"config": {
+								"label": "Image 5",
 								"constraint": {},
 								"thumbnails": []
 							}
@@ -120,6 +143,37 @@
 								"placeholder": "Paste a YouTube or Vimeo URL.",
 								"allowTargetBlank": true,
 								"select": null
+							}
+						},
+						"video_url_4": {
+							"type": "Link",
+							"config": {
+								"label": "Video 4 URL (YouTube or Vimeo)",
+								"placeholder": "",
+								"select": null,
+								"allowTargetBlank": true,
+								"allowText": false,
+								"repeat": false
+							}
+						},
+						"video_url_5": {
+							"type": "Link",
+							"config": {
+								"label": "Video 5 URL (YouTube or Vimeo)",
+								"placeholder": "",
+								"select": null,
+								"allowTargetBlank": true,
+								"allowText": false,
+								"repeat": false
+							}
+						},
+						"collapse_other_videos": {
+							"type": "Boolean",
+							"config": {
+								"label": "Collapse Other Videos",
+								"placeholder_false": "false",
+								"placeholder_true": "true",
+								"default_value": false
 							}
 						},
 						"tiktok_username_1": {
@@ -268,7 +322,7 @@
 			},
 			"slices": {
 				"type": "Slices",
-				"fieldset": "Legacy Slice Zone - move content to the correct tab",
+				"fieldset": "Slice Zone",
 				"config": {
 					"choices": {
 						"tiktok_slice": {
@@ -300,120 +354,6 @@
 						},
 						"hero2": {
 							"type": "SharedSlice"
-						}
-					}
-				},
-				"outcome_slices": {
-					"type": "Slices",
-					"fieldset": "Outcome",
-					"config": {
-						"choices": {
-							"tiktok_slice": {
-								"type": "SharedSlice"
-							},
-							"videos": {
-								"type": "SharedSlice"
-							},
-							"rich_text": {
-								"type": "SharedSlice"
-							},
-							"image_block": {
-								"type": "SharedSlice"
-							},
-							"content_index": {
-								"type": "SharedSlice"
-							},
-							"experience": {
-								"type": "SharedSlice"
-							},
-							"tech_list": {
-								"type": "SharedSlice"
-							},
-							"biography": {
-								"type": "SharedSlice"
-							},
-							"hero": {
-								"type": "SharedSlice"
-							},
-							"hero2": {
-								"type": "SharedSlice"
-							}
-						}
-					}
-				},
-				"context_slices": {
-					"type": "Slices",
-					"fieldset": "Context",
-					"config": {
-						"choices": {
-							"tiktok_slice": {
-								"type": "SharedSlice"
-							},
-							"videos": {
-								"type": "SharedSlice"
-							},
-							"rich_text": {
-								"type": "SharedSlice"
-							},
-							"image_block": {
-								"type": "SharedSlice"
-							},
-							"content_index": {
-								"type": "SharedSlice"
-							},
-							"experience": {
-								"type": "SharedSlice"
-							},
-							"tech_list": {
-								"type": "SharedSlice"
-							},
-							"biography": {
-								"type": "SharedSlice"
-							},
-							"hero": {
-								"type": "SharedSlice"
-							},
-							"hero2": {
-								"type": "SharedSlice"
-							}
-						}
-					}
-				},
-				"process_slices": {
-					"type": "Slices",
-					"fieldset": "Process",
-					"config": {
-						"choices": {
-							"tiktok_slice": {
-								"type": "SharedSlice"
-							},
-							"videos": {
-								"type": "SharedSlice"
-							},
-							"rich_text": {
-								"type": "SharedSlice"
-							},
-							"image_block": {
-								"type": "SharedSlice"
-							},
-							"content_index": {
-								"type": "SharedSlice"
-							},
-							"experience": {
-								"type": "SharedSlice"
-							},
-							"tech_list": {
-								"type": "SharedSlice"
-							},
-							"biography": {
-								"type": "SharedSlice"
-							},
-							"hero": {
-								"type": "SharedSlice"
-							},
-							"hero2": {
-								"type": "SharedSlice"
-							}
 						}
 					}
 				}
