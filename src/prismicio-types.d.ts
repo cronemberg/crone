@@ -19,16 +19,6 @@ export interface LportfolioDocumentDataProjectTabsItem {
 	tab_label_en: prismic.KeyTextField;
 
 	/**
-	 * Tab Label (Portuguese) field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: Resultado
-	 * - **API ID Path**: lportfolio.project_tabs[].tab_label_pt
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	tab_label_pt: prismic.KeyTextField;
-
-	/**
 	 * Content field in *LPortfolio → Project Tabs*
 	 *
 	 * - **Field Type**: Rich Text
@@ -49,104 +39,34 @@ export interface LportfolioDocumentDataProjectTabsItem {
 	media_order: prismic.KeyTextField;
 
 	/**
-	 * Image 1 field in *LPortfolio → Project Tabs*
+	 * Images field in *LPortfolio → Project Tabs*
 	 *
-	 * - **Field Type**: Image
+	 * - **Field Type**: Rich Text
 	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].image
-	 * - **Documentation**: https://prismic.io/docs/field#image
+	 * - **API ID Path**: lportfolio.project_tabs[].images
+	 * - **Documentation**: https://prismic.io/docs/field#rich-text-title
 	 */
-	image: prismic.ImageField<never>;
+	images: prismic.RichTextField;
 
 	/**
-	 * Image 2 field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Image
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].image_2
-	 * - **Documentation**: https://prismic.io/docs/field#image
-	 */
-	image_2: prismic.ImageField<never>;
-
-	/**
-	 * Image 3 field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Image
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].image_3
-	 * - **Documentation**: https://prismic.io/docs/field#image
-	 */
-	image_3: prismic.ImageField<never>;
-
-	/**
-	 * Image 4 field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Image
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].image_4
-	 * - **Documentation**: https://prismic.io/docs/field#image
-	 */
-	image_4: prismic.ImageField<never>;
-
-	/**
-	 * Image 5 field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Image
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].image_5
-	 * - **Documentation**: https://prismic.io/docs/field#image
-	 */
-	image_5: prismic.ImageField<never>;
-
-	/**
-	 * Video 1 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Link
-	 * - **Placeholder**: Paste a YouTube or Vimeo URL.
-	 * - **API ID Path**: lportfolio.project_tabs[].video_url
-	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
-	 */
-	video_url: prismic.LinkField;
-
-	/**
-	 * Video 2 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Link
-	 * - **Placeholder**: Paste a YouTube or Vimeo URL.
-	 * - **API ID Path**: lportfolio.project_tabs[].video_url_2
-	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
-	 */
-	video_url_2: prismic.LinkField;
-
-	/**
-	 * Video 3 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Link
-	 * - **Placeholder**: Paste a YouTube or Vimeo URL.
-	 * - **API ID Path**: lportfolio.project_tabs[].video_url_3
-	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
-	 */
-	video_url_3: prismic.LinkField;
-
-	/**
-	 * Video 4 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
+	 * Videos field in *LPortfolio → Project Tabs*
 	 *
 	 * - **Field Type**: Link
 	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].video_url_4
+	 * - **API ID Path**: lportfolio.project_tabs[].videos
 	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
 	 */
-	video_url_4: prismic.LinkField;
+	videos: prismic.Repeatable<prismic.LinkField>;
 
 	/**
-	 * Video 5 URL (YouTube or Vimeo) field in *LPortfolio → Project Tabs*
+	 * Tiktoks field in *LPortfolio → Project Tabs*
 	 *
 	 * - **Field Type**: Link
 	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].video_url_5
+	 * - **API ID Path**: lportfolio.project_tabs[].tiktoks
 	 * - **Documentation**: https://prismic.io/docs/field#link-content-relationship
 	 */
-	video_url_5: prismic.LinkField;
+	tiktoks: prismic.Repeatable<prismic.LinkField>;
 
 	/**
 	 * Collapse Other Videos field in *LPortfolio → Project Tabs*
@@ -158,186 +78,6 @@ export interface LportfolioDocumentDataProjectTabsItem {
 	 * - **Documentation**: https://prismic.io/docs/field#boolean
 	 */
 	collapse_other_videos: prismic.BooleanField;
-
-	/**
-	 * TikTok 1 — Username field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: @username
-	 * - **API ID Path**: lportfolio.project_tabs[].tiktok_username_1
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	tiktok_username_1: prismic.KeyTextField;
-
-	/**
-	 * TikTok 1 — Video ID field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: Numeric ID from the TikTok video URL
-	 * - **API ID Path**: lportfolio.project_tabs[].tiktok_video_id_1
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	tiktok_video_id_1: prismic.KeyTextField;
-
-	/**
-	 * TikTok 1 — Title field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].title_tiktok_1
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	title_tiktok_1: prismic.KeyTextField;
-
-	/**
-	 * TikTok 1 — Text field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Rich Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].richtext_for_tiktok_1
-	 * - **Documentation**: https://prismic.io/docs/field#rich-text-title
-	 */
-	richtext_for_tiktok_1: prismic.RichTextField;
-
-	/**
-	 * TikTok 1 — Placeholder image field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Image
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].thumbnail_override_tiktok_1
-	 * - **Documentation**: https://prismic.io/docs/field#image
-	 */
-	thumbnail_override_tiktok_1: prismic.ImageField<never>;
-
-	/**
-	 * TikTok 1 — Caption field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Rich Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].caption_tiktok_1
-	 * - **Documentation**: https://prismic.io/docs/field#rich-text-title
-	 */
-	caption_tiktok_1: prismic.RichTextField;
-
-	/**
-	 * TikTok 2 — Username field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: @username
-	 * - **API ID Path**: lportfolio.project_tabs[].tiktok_username_2
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	tiktok_username_2: prismic.KeyTextField;
-
-	/**
-	 * TikTok 2 — Video ID field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: Numeric ID from the TikTok video URL
-	 * - **API ID Path**: lportfolio.project_tabs[].tiktok_video_id_2
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	tiktok_video_id_2: prismic.KeyTextField;
-
-	/**
-	 * TikTok 2 — Title field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].title_tiktok_2
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	title_tiktok_2: prismic.KeyTextField;
-
-	/**
-	 * TikTok 2 — Text field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Rich Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].richtext_for_tiktok_2
-	 * - **Documentation**: https://prismic.io/docs/field#rich-text-title
-	 */
-	richtext_for_tiktok_2: prismic.RichTextField;
-
-	/**
-	 * TikTok 2 — Placeholder image field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Image
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].thumbnail_override_tiktok_2
-	 * - **Documentation**: https://prismic.io/docs/field#image
-	 */
-	thumbnail_override_tiktok_2: prismic.ImageField<never>;
-
-	/**
-	 * TikTok 2 — Caption field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Rich Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].caption_tiktok_2
-	 * - **Documentation**: https://prismic.io/docs/field#rich-text-title
-	 */
-	caption_tiktok_2: prismic.RichTextField;
-
-	/**
-	 * TikTok 3 — Username field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: @username
-	 * - **API ID Path**: lportfolio.project_tabs[].tiktok_username_3
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	tiktok_username_3: prismic.KeyTextField;
-
-	/**
-	 * TikTok 3 — Video ID field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: Numeric ID from the TikTok video URL
-	 * - **API ID Path**: lportfolio.project_tabs[].tiktok_video_id_3
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	tiktok_video_id_3: prismic.KeyTextField;
-
-	/**
-	 * TikTok 3 — Title field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].title_tiktok_3
-	 * - **Documentation**: https://prismic.io/docs/field#key-text
-	 */
-	title_tiktok_3: prismic.KeyTextField;
-
-	/**
-	 * TikTok 3 — Text field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Rich Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].richtext_for_tiktok_3
-	 * - **Documentation**: https://prismic.io/docs/field#rich-text-title
-	 */
-	richtext_for_tiktok_3: prismic.RichTextField;
-
-	/**
-	 * TikTok 3 — Placeholder image field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Image
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].thumbnail_override_tiktok_3
-	 * - **Documentation**: https://prismic.io/docs/field#image
-	 */
-	thumbnail_override_tiktok_3: prismic.ImageField<never>;
-
-	/**
-	 * TikTok 3 — Caption field in *LPortfolio → Project Tabs*
-	 *
-	 * - **Field Type**: Rich Text
-	 * - **Placeholder**: *None*
-	 * - **API ID Path**: lportfolio.project_tabs[].caption_tiktok_3
-	 * - **Documentation**: https://prismic.io/docs/field#rich-text-title
-	 */
-	caption_tiktok_3: prismic.RichTextField;
 }
 
 type LportfolioDocumentDataSlicesSlice =

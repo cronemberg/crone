@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 
 	export let videoId = '';
 	export let username = '';
@@ -7,12 +7,32 @@
 	export let thumbnailUrl = '';
 
 	let isEmbedded = false;
+	let fetchedThumb = '';
 
 	$: safeVideoId = /^\d+$/.test(videoId) ? videoId : '';
 	$: safeUsername = username.replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '');
 	$: videoUrl = safeVideoId
 		? `https://www.tiktok.com/${safeUsername ? `@${safeUsername}/` : ''}video/${safeVideoId}`
 		: '';
+	$: activeThumb = thumbnailUrl || fetchedThumb;
+
+	onMount(async () => {
+		if (!thumbnailUrl && videoUrl) {
+			try {
+				const res = await fetch(
+					`https://tiktok.com{encodeURIComponent(videoUrl)}`
+				);
+				if (res.ok) {
+					const data = await res.json();
+					if (data?.thumbnail_url) {
+						fetchedThumb = data.thumbnail_url;
+					}
+				}
+			} catch {
+				// Mantém o fundo escuro caso o navegador bloqueie a requisição externa
+			}
+		}
+	});
 
 	async function loadTikTokEmbed() {
 		if (isEmbedded || !safeVideoId) return;
@@ -20,7 +40,11 @@
 		isEmbedded = true;
 		await tick();
 
+		const existingScript = document.getElementById('tiktok-embed-script');
+		if (existingScript) existingScript.remove();
+
 		const script = document.createElement('script');
+		script.id = 'tiktok-embed-script';
 		script.src = 'https://www.tiktok.com/embed.js';
 		script.async = true;
 		document.body.appendChild(script);
@@ -47,8 +71,8 @@
 				aria-label={`Play ${title}${safeUsername ? ` by @${safeUsername}` : ''}`}
 				on:click={loadTikTokEmbed}
 			>
-				{#if thumbnailUrl}
-					<img src={thumbnailUrl} alt="" data-no-image-zoom />
+				{#if activeThumb}
+					<img src={activeThumb} alt="" data-no-image-zoom />
 				{:else}
 					<span class="tiktok-brand" aria-hidden="true">TikTok</span>
 				{/if}
@@ -69,12 +93,12 @@
 	.tiktok-preview {
 		display: block;
 		width: 100%;
+		height: 100%;
 	}
 
 	.tiktok-player {
 		overflow: hidden;
-		width: min(100%, 325px);
-		aspect-ratio: 325 / 620;
+		width: 100%;
 		background: #111827;
 	}
 
@@ -126,6 +150,11 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform 0.25s ease;
+	}
+
+	.tiktok-preview:hover img {
+		transform: scale(1.03);
 	}
 
 	.tiktok-brand {
@@ -141,18 +170,25 @@
 		top: 50%;
 		left: 50%;
 		display: grid;
-		width: 3.75rem;
-		height: 3.75rem;
+		width: 3.5rem;
+		height: 3.5rem;
 		place-items: center;
 		transform: translate(-50%, -50%);
-		border: 1px solid rgb(255 255 255 / 65%);
+		border: 1px solid rgb(255 255 255 / 75%);
 		border-radius: 9999px;
-		background: rgb(15 23 42 / 72%);
+		background: rgb(15 23 42 / 78%);
+		backdrop-filter: blur(4px);
+		transition: transform 0.2s ease, background-color 0.2s ease;
+	}
+
+	.tiktok-preview:hover .play-button {
+		transform: translate(-50%, -50%) scale(1.08);
+		background: rgb(15 23 42 / 92%);
 	}
 
 	.play-button svg {
-		width: 1.75rem;
-		height: 1.75rem;
+		width: 1.65rem;
+		height: 1.65rem;
 		margin-left: 0.15rem;
 	}
 

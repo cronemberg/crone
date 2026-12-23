@@ -30,34 +30,11 @@
 
 	type ProjectTabEntry = Content.LportfolioDocument['data']['project_tabs'][number];
 		type ProjectTabEntryWithMedia = ProjectTabEntry & {
-		image_2?: ProjectTabEntry['image'];
-		image_3?: ProjectTabEntry['image'];
-		image_4?: ProjectTabEntry['image'];
-		image_5?: ProjectTabEntry['image'];
-		video_url_2?: ProjectTabEntry['video_url'];
-		video_url_3?: ProjectTabEntry['video_url'];
-		video_url_4?: ProjectTabEntry['video_url'];
-		video_url_5?: ProjectTabEntry['video_url'];
+		images?: ProjectTabEntry['content'];
+		videos?: LinkField[];
+		tiktoks?: LinkField[];
 		media_order?: ProjectTabEntry['tab_label_en'];
 		collapse_other_videos?: boolean;
-		tiktok_username_1?: ProjectTabEntry['tab_label_en'];
-		tiktok_video_id_1?: ProjectTabEntry['tab_label_en'];
-		title_tiktok_1?: ProjectTabEntry['tab_label_en'];
-		richtext_for_tiktok_1?: ProjectTabEntry['content'];
-		thumbnail_override_tiktok_1?: ProjectTabEntry['image'];
-		caption_tiktok_1?: ProjectTabEntry['content'];
-		tiktok_username_2?: ProjectTabEntry['tab_label_en'];
-		tiktok_video_id_2?: ProjectTabEntry['tab_label_en'];
-		title_tiktok_2?: ProjectTabEntry['tab_label_en'];
-		richtext_for_tiktok_2?: ProjectTabEntry['content'];
-		thumbnail_override_tiktok_2?: ProjectTabEntry['image'];
-		caption_tiktok_2?: ProjectTabEntry['content'];
-		tiktok_username_3?: ProjectTabEntry['tab_label_en'];
-		tiktok_video_id_3?: ProjectTabEntry['tab_label_en'];
-		title_tiktok_3?: ProjectTabEntry['tab_label_en'];
-		richtext_for_tiktok_3?: ProjectTabEntry['content'];
-		thumbnail_override_tiktok_3?: ProjectTabEntry['image'];
-		caption_tiktok_3?: ProjectTabEntry['content'];
 	};
 	type ProjectTabTiktokVideo = {
 		videoId: string;
@@ -131,8 +108,8 @@
 	let hubProjects: ProjectEntry[] = [];
 	let activeProjectTabIndex = 0;
 	let activeVideoKey = '';
+	let activePortraitKey = '';
 	let peekImageKey: string | null = null;
-	let peekOrigins: Record<string, string> = {};
 	let peekStyles: Record<string, string> = {};
 	let peekStartScrollY = 0;
 	let initialRotations: Record<string, RotationDegrees> = {};
@@ -270,67 +247,44 @@
 		}
 	}
 
-	type ProjectTabMediaGroup =
-		| { id: string; kind: 'single'; item: ProjectTabMediaItem }
-		| { id: string; kind: 'portrait-row'; items: ProjectTabMediaItem[] };
-
-	function isPortraitMediaItem(item: ProjectTabMediaItem) {
+		function isPortraitMediaItem(item: ProjectTabMediaItem) {
 		return item.kind === 'tiktok' || (item.kind === 'video' && item.portrait);
 	}
 
-		function getTabMediaState(tab: ProjectTabView, currentVideoKey: string) {
-		const portraitCount = tab.mediaItems.filter(isPortraitMediaItem).length;
+	function getTabMediaState(
+		tab: ProjectTabView,
+		currentVideoKey: string,
+		currentPortraitKey: string
+	) {
 		const horizontalVideos = tab.mediaItems.filter(
 			(item): item is Extract<ProjectTabMediaItem, { kind: 'video' }> =>
 				item.kind === 'video' && !item.portrait
 		);
-		const hasMultipleHorizontalVideos =
-			horizontalVideos.length > 1 && tab.collapseOtherVideos;
+		const portraitVideos = tab.mediaItems.filter(isPortraitMediaItem);
+		const otherItems = tab.mediaItems.filter((item) => item.kind === 'image');
+
+		const hasMultipleHorizontal = horizontalVideos.length > 1 && tab.collapseOtherVideos;
 		const activeHorizontalKey = horizontalVideos.some((v) => v.key === currentVideoKey)
 			? currentVideoKey
 			: (horizontalVideos[0]?.key ?? '');
 
-		const mediaGroups: ProjectTabMediaGroup[] = [];
-		let portraitBuffer: ProjectTabMediaItem[] = [];
-
-		const flushPortraitBuffer = () => {
-			if (!portraitBuffer.length) return;
-			if (portraitBuffer.length === 1 && portraitBuffer[0].kind === 'video') {
-				mediaGroups.push({
-					id: portraitBuffer[0].key,
-					kind: 'single',
-					item: portraitBuffer[0]
-				});
-			} else {
-				mediaGroups.push({
-					id: portraitBuffer.map((i) => i.key).join('-'),
-					kind: 'portrait-row',
-					items: [...portraitBuffer]
-				});
-			}
-			portraitBuffer = [];
-		};
-
-		for (const item of tab.mediaItems) {
-			if (isPortraitMediaItem(item)) {
-				portraitBuffer.push(item);
-				if (portraitBuffer.length === 3) {
-					flushPortraitBuffer();
-				}
-			} else {
-				flushPortraitBuffer();
-				mediaGroups.push({ id: item.key, kind: 'single', item });
-			}
-		}
-		flushPortraitBuffer();
+		const hasMultiplePortrait = portraitVideos.length > 1 && tab.collapseOtherVideos;
+		const activeVerticalKey = portraitVideos.some((v) => v.key === currentPortraitKey)
+			? currentPortraitKey
+			: (portraitVideos[0]?.key ?? '');
 
 		return {
-			portraitCount,
-			hasMultipleHorizontalVideos,
+			horizontalVideos,
+			portraitVideos,
+			otherItems,
+			hasMultipleHorizontal,
 			activeHorizontalKey,
-			mediaGroups
+			hasMultiplePortrait,
+			activeVerticalKey,
+			hasSideBySideGroups: horizontalVideos.length > 0 && portraitVideos.length > 0
 		};
 	}
+
 
 
 	function getProjectTabs(project: ProjectEntry): ProjectTabView[] {
@@ -346,25 +300,26 @@
 			const tab = project.tabs[index] as ProjectTabEntryWithMedia | undefined;
 			const defaultLabel = defaultTabLabels[index];
 			const englishLabel =
-				tab?.tab_label_en || tab?.tab_label_pt || defaultLabel?.en || `Section ${index + 1}`;
+				tab?.tab_label_en || defaultLabel?.en || `Section ${index + 1}`;
 			const portugueseLabel =
-				tab?.tab_label_pt || tab?.tab_label_en || defaultLabel?.pt || `Seção ${index + 1}`;
+				tab?.tab_label_en || defaultLabel?.pt || `Seção ${index + 1}`;
 
-			const rawImages = [tab?.image, tab?.image_2, tab?.image_3, tab?.image_4, tab?.image_5];
-			const imageItems: ProjectTabMediaItem[] = rawImages.flatMap((image, idx) =>
-				image?.url
-					? [{ key: `image${idx + 1}`, kind: 'image', url: image.url, alt: image.alt || '' }]
+						const imagesBlocks = Array.isArray(tab?.images) ? tab.images : [];
+			const imageItems: ProjectTabMediaItem[] = imagesBlocks.flatMap((block, idx) =>
+				block.type === 'image' && block.url
+					? [
+							{
+								key: `image${idx + 1}`,
+								kind: 'image',
+								url: block.url,
+								alt: block.alt || ''
+							}
+						]
 					: []
 			);
 
-			const rawVideos = [
-				tab?.video_url,
-				tab?.video_url_2,
-				tab?.video_url_3,
-				tab?.video_url_4,
-				tab?.video_url_5
-			];
-			const videoItems: ProjectTabMediaItem[] = rawVideos.flatMap((video, idx) =>
+			const groupedVideos = Array.isArray(tab?.videos) ? tab.videos : [];
+			const videoItems: ProjectTabMediaItem[] = groupedVideos.flatMap((video, idx) =>
 				video && isFilled.link(video) && video.url
 					? [
 							{
@@ -377,52 +332,25 @@
 					: []
 			);
 
-			const tiktokEntries = [
-				{
-					key: 'tiktok1',
-					videoId: tab?.tiktok_video_id_1,
-					username: tab?.tiktok_username_1,
-					title: tab?.title_tiktok_1,
-					richText: tab?.richtext_for_tiktok_1,
-					thumbnail: tab?.thumbnail_override_tiktok_1,
-					caption: tab?.caption_tiktok_1
-				},
-				{
-					key: 'tiktok2',
-					videoId: tab?.tiktok_video_id_2,
-					username: tab?.tiktok_username_2,
-					title: tab?.title_tiktok_2,
-					richText: tab?.richtext_for_tiktok_2,
-					thumbnail: tab?.thumbnail_override_tiktok_2,
-					caption: tab?.caption_tiktok_2
-				},
-				{
-					key: 'tiktok3',
-					videoId: tab?.tiktok_video_id_3,
-					username: tab?.tiktok_username_3,
-					title: tab?.title_tiktok_3,
-					richText: tab?.richtext_for_tiktok_3,
-					thumbnail: tab?.thumbnail_override_tiktok_3,
-					caption: tab?.caption_tiktok_3
-				}
-			].flatMap((entry) => {
-				const videoId = entry.videoId?.trim();
-				if (!videoId) return [];
+			const groupedTiktoks = Array.isArray(tab?.tiktoks) ? tab.tiktoks : [];
+			const tiktokEntries = groupedTiktoks.flatMap((link, idx) => {
+				if (!link || !isFilled.link(link) || !link.url) return [];
+				const details = getTikTokDetails(link.url);
+				if (!details) return [];
 				return [
 					{
-						key: entry.key,
+						key: `tiktok${idx + 1}`,
 						video: {
-							videoId,
-							username: entry.username || '@osunga',
-							title: entry.title || 'TikTok video',
-							richText: entry.richText ?? null,
-							thumbnailUrl: entry.thumbnail?.url || '',
-							caption: entry.caption ?? null
+							videoId: details.videoId,
+							username: details.username ? `@${details.username}` : '@osunga',
+							title: 'TikTok video',
+							richText: null,
+							thumbnailUrl: '',
+							caption: null
 						}
 					}
 				];
 			});
-
 			const tiktokItems: ProjectTabMediaItem[] = tiktokEntries.map(({ key, video }) => ({
 				key,
 				kind: 'tiktok',
@@ -674,6 +602,7 @@
 				: null;
 		activeProjectTabIndex = 0;
 		activeVideoKey = '';
+		activePortraitKey = '';
 		requestAnimationFrame(() => updateSceneLayout(activeItem, sceneItems));
 	}
 
@@ -702,6 +631,7 @@
 		activeProject = project;
 		activeProjectTabIndex = 0;
 		activeVideoKey = '';
+		activePortraitKey = '';
 	}
 
 	function backToAllObjects() {
@@ -911,14 +841,12 @@
 
 	const entries = Array.from(
 		mediaContainer.querySelectorAll<HTMLElement>(
-			':scope > .project-tab-image, :scope > .project-tab-video, :scope > .project-tab-tiktok-row'
+			':scope > .project-tab-image, :scope > .project-tab-video, :scope > .project-tab-tiktok-row, :scope > .videos-split-wrapper'
 		)
 	).map((element) => ({
 		element,
 		parent: element.parentElement as HTMLElement
 	}));
-
-
 
 	if (entries.length <= 1) return;
 
@@ -939,8 +867,10 @@
 			if (index === 0) return;
 
 			if (!overflowStarted) {
-				const itemTop = element.getBoundingClientRect().top - nodeTop;
-				if (itemTop >= textBottom - 16) {
+				const rect = element.getBoundingClientRect();
+				const itemTop = rect.top - nodeTop;
+				const itemTriggerPoint = itemTop + rect.height * 0.25;
+				if (itemTriggerPoint >= textBottom) {
 					overflowStarted = true;
 				}
 			}
@@ -1770,9 +1700,10 @@
 												aria-selected={index === activeProjectTabIndex}
 												aria-controls="project-tab-panel"
 												on:click={() => {
-																	activeProjectTabIndex = index;
-																	activeVideoKey = '';
-																}}
+													activeProjectTabIndex = index;
+													activeVideoKey = '';
+													activePortraitKey = '';
+												}}
 											>
 												{activeProjectTabLabels[index]}
 											</button>
@@ -1793,12 +1724,15 @@
 											: 'Content for this section will be added soon.'}
 									</p>
 								{:else if activeProjectTab}
-									{@const mediaState = getTabMediaState(activeProjectTab, activeVideoKey)}
-									{#key `${activeProject.uid}-${activeProjectTabIndex}-${activeVideoKey}`}
+									{@const mediaState = getTabMediaState(
+										activeProjectTab,
+										activeVideoKey,
+										activePortraitKey
+									)}
+									{#key `${activeProject.uid}-${activeProjectTabIndex}-${activeVideoKey}-${activePortraitKey}`}
 										<div
 											class="project-tab-layout"
 											use:autoFlowMedia
-
 											class:with-copy={Boolean(
 												(activeProjectTab.content && isFilled.richText(activeProjectTab.content)) ||
 													activeProjectTab.tiktokVideos.some(
@@ -1806,35 +1740,70 @@
 													)
 											)}
 											class:with-media={activeProjectTab.mediaItems.length > 0}
-											class:with-tiktoks={mediaState.portraitCount > 0}
-											class:with-multiple-tiktoks={mediaState.portraitCount > 1}
+											class:with-side-by-side-videos={mediaState.hasSideBySideGroups} class:has-portrait-grid={!mediaState.hasSideBySideGroups &&
+	mediaState.portraitVideos.length > 1 &&
+	!mediaState.hasMultiplePortrait}
 										>
 											{#if activeProjectTab.mediaItems.length}
 												<div class="project-tab-media">
-													{#each mediaState.mediaGroups as group (group.id)}
-														{#if group.kind === 'portrait-row'}
-															<div class="project-tab-tiktok-row">
-																{#each group.items as item (item.key)}
-																	{#if item.kind === 'tiktok'}
-																		<figure class="project-tab-tiktok">
-																			<div class="project-tab-video portrait-video">
-																				<TikTokPlayer
-																					videoId={item.video.videoId}
-																					username={item.video.username}
-																					title={item.video.title}
-																					thumbnailUrl={item.video.thumbnailUrl}
-																				/>
-																			</div>
-																			{#if item.video.caption && isFilled.richText(item.video.caption)}
-																				<figcaption class="project-tab-tiktok-caption">
-																					<PrismicRichText field={item.video.caption} />
-																				</figcaption>
-																			{/if}
-																		</figure>
-																	{:else if item.kind === 'video'}
+													<!-- Imagens (se houver) -->
+													{#each mediaState.otherItems as item (item.key)}
+														{#if item.kind === 'image'}
+															{@const imagePeekKey = `${activeProject.uid}-${activeProjectTabIndex}-${item.key}`}
+															{@const isPeeking = peekImageKey === imagePeekKey}
+															<figure
+																class="project-tab-image peek-image-container"
+																class:is-peeking={isPeeking}
+																style={peekStyles[imagePeekKey]}
+															>
+																<button
+																	type="button"
+																	class="peek-image-trigger"
+																	aria-expanded={isPeeking}
+																	on:click|stopPropagation={(event) =>
+																		togglePeekImage(imagePeekKey, event)}
+																>
+																	<img src={item.url} alt={item.alt} loading="lazy" />
+																</button>
+																{#if item.alt}<figcaption>{item.alt}</figcaption>{/if}
+															</figure>
+														{/if}
+													{/each}
+
+													<!-- Container Lado a Lado: Horizontais à Esquerda + Verticais à Direita -->
+													{#if mediaState.horizontalVideos.length || mediaState.portraitVideos.length}
+														<div
+															class="videos-split-wrapper"
+															class:has-both={mediaState.hasSideBySideGroups}
+														>
+															<!-- Coluna Esquerda: Vídeos Horizontais -->
+															{#if mediaState.horizontalVideos.length}
+																<div class="videos-column horizontal-column">
+																	{#each mediaState.horizontalVideos as item (item.key)}
 																		{@const videoEmbedUrl = getVideoEmbedUrl(item.url)}
-																		<div class="project-tab-video portrait-video">
-																			{#if videoEmbedUrl}
+																		{@const isCropped =
+																			mediaState.hasMultipleHorizontal &&
+																			item.key !== mediaState.activeHorizontalKey}
+
+																		{#if isCropped && videoEmbedUrl}
+																			<div class="project-tab-video cropped-video">
+																				<iframe
+																					src={videoEmbedUrl}
+																					title={`${activeProjectTabLabels[activeProjectTabIndex]} ${item.key}`}
+																					loading="lazy"
+																					tabindex="-1"
+																				></iframe>
+																				<button
+																					type="button"
+																					class="cropped-video-overlay"
+																					aria-label={isPortuguese
+																						? `Destacar ${item.key}`
+																						: `Focus ${item.key}`}
+																					on:click={() => (activeVideoKey = item.key)}
+																				></button>
+																			</div>
+																		{:else if videoEmbedUrl}
+																			<div class="project-tab-video main-video">
 																				<iframe
 																					src={videoEmbedUrl}
 																					title={`${activeProjectTabLabels[activeProjectTabIndex]} ${item.key}`}
@@ -1842,119 +1811,102 @@
 																					allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 																					allowfullscreen
 																				></iframe>
-																			{:else}
-																				<p class="coming-soon">
-																					{isPortuguese
-																						? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
-																						: 'Invalid video URL. Use YouTube or Vimeo.'}
-																				</p>
-																			{/if}
-																		</div>
-																	{/if}
-																{/each}
-															</div>
-													{:else if group.item.kind === 'image'}
-														{@const imagePeekKey = `${activeProject.uid}-${activeProjectTabIndex}-${group.item.key}`}
-														{@const isPeeking = peekImageKey === imagePeekKey}
-														<figure
-															class="project-tab-image peek-image-container"
-															class:is-peeking={isPeeking}
-															style={peekStyles[imagePeekKey]}
-														>
-															<button
-																type="button"
-																class="peek-image-trigger"
-																aria-expanded={isPeeking}
-																aria-label={isPeeking
-																	? isPortuguese
-																		? 'Reduzir imagem'
-																		: 'Shrink image'
-																	: isPortuguese
-																		? 'Ampliar imagem'
-																		: 'Enlarge image'}
-																on:click|stopPropagation={(event) => togglePeekImage(imagePeekKey, event)}
-															>
-																<img src={group.item.url} alt={group.item.alt} loading="lazy" />
-															</button>
-															{#if group.item.alt}<figcaption>{group.item.alt}</figcaption>{/if}
-														</figure>
-														{:else if group.item.kind === 'video'}
-															{@const tiktokVideo = getTikTokDetails(group.item.url)}
-															{@const videoEmbedUrl = tiktokVideo ? '' : getVideoEmbedUrl(group.item.url)}
-															{@const isCropped =
-																!group.item.portrait &&
-																mediaState.hasMultipleHorizontalVideos &&
-																group.item.key !== mediaState.activeHorizontalKey}
-															{#if isCropped && videoEmbedUrl}
-																<div class="project-tab-video cropped-video">
-																	<iframe
-																		src={videoEmbedUrl}
-																		title={`${activeProjectTabLabels[activeProjectTabIndex]} ${group.item.key}`}
-																		loading="lazy"
-																		tabindex="-1"
-																	></iframe>
-																	<button
-																		type="button"
-																		class="cropped-video-overlay"
-																		aria-label={isPortuguese
-																			? `Destacar ${group.item.key}`
-																			: `Focus ${group.item.key}`}
-																		on:click={() => (activeVideoKey = group.item.key)}
-																	></button>
-																</div>
-															{:else}
-																<div
-																	class="project-tab-video"
-																	class:portrait-video={group.item.portrait}
-																>
-																	{#if tiktokVideo}
-																		<p class="coming-soon">
-																			{isPortuguese
-																				? 'Use os campos TikTok separados desta aba para este vídeo.'
-																				: 'Use this tab’s separate TikTok fields for this video.'}
-																		</p>
-																	{:else if videoEmbedUrl}
-																		<iframe
-																			src={videoEmbedUrl}
-																			title={`${activeProjectTabLabels[activeProjectTabIndex]} ${group.item.key}`}
-																			loading="lazy"
-																			allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-																			allowfullscreen
-																		></iframe>
-																	{:else}
-																		<p class="coming-soon">
-																			{isPortuguese
-																				? 'URL de vídeo inválida. Use YouTube ou Vimeo.'
-																				: 'Invalid video URL. Use YouTube or Vimeo.'}
-																		</p>
-																	{/if}
+																			</div>
+																		{/if}
+																	{/each}
 																</div>
 															{/if}
-														{/if}
-													{/each}
+
+															<!-- Coluna Direita: Vídeos Verticais (Shorts / TikTok) -->
+															{#if mediaState.portraitVideos.length}
+																<div class="videos-column portrait-column">
+																	{#each mediaState.portraitVideos as item (item.key)}
+																		{@const isCropped =
+																			mediaState.hasMultiplePortrait &&
+																			item.key !== mediaState.activeVerticalKey}
+																		{@const videoEmbedUrl =
+																			item.kind === 'video' ? getVideoEmbedUrl(item.url) : ''}
+
+																		{#if isCropped}
+																			<div class="project-tab-video portrait-video cropped-video">
+																				{#if item.kind === 'video' && videoEmbedUrl}
+																					<iframe
+																						src={videoEmbedUrl}
+																						title={`${activeProjectTabLabels[activeProjectTabIndex]} ${item.key}`}
+																						loading="lazy"
+																						tabindex="-1"
+																					></iframe>
+																				{:else if item.kind === 'tiktok'}
+																					<TikTokPlayer
+																						videoId={item.video.videoId}
+																						username={item.video.username}
+																						title={item.video.title}
+																						thumbnailUrl={item.video.thumbnailUrl}
+																					/>
+																				{/if}
+																				<button
+																					type="button"
+																					class="cropped-video-overlay"
+																					aria-label={isPortuguese
+																						? `Destacar ${item.key}`
+																						: `Focus ${item.key}`}
+																					on:click={() => (activePortraitKey = item.key)}
+																				></button>
+																			</div>
+																		{:else}
+																			<div class="project-tab-video portrait-video main-video">
+																				{#if item.kind === 'video' && videoEmbedUrl}
+																					<iframe
+																						src={videoEmbedUrl}
+																						title={`${activeProjectTabLabels[activeProjectTabIndex]} ${item.key}`}
+																						loading="lazy"
+																						allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+																						allowfullscreen
+																					></iframe>
+																				{:else if item.kind === 'tiktok'}
+																					<TikTokPlayer
+																						videoId={item.video.videoId}
+																						username={item.video.username}
+																						title={item.video.title}
+																						thumbnailUrl={item.video.thumbnailUrl}
+																					/>
+																				{/if}
+																			</div>
+																		{/if}
+																	{/each}
+																</div>
+															{/if}
+														</div>
+													{/if}
 												</div>
 											{/if}
-											{#if activeProjectTab.content && isFilled.richText(activeProjectTab.content)}
-												<div class="project-tab-richtext prose prose-lg max-w-none">
-													<PrismicRichText field={activeProjectTab.content} />
-												</div>
-											{/if}
-											{#each activeProjectTab.tiktokVideos as video, videoIndex (`tiktok-copy-${video.videoId}-${videoIndex}`)}
-												{#if video.richText && isFilled.richText(video.richText)}
+
+										{#if (activeProjectTab.content && isFilled.richText(activeProjectTab.content)) || activeProjectTab.tiktokVideos.some((video) => video.richText && isFilled.richText(video.richText))}
+											<div class="project-tab-copy">
+												{#if activeProjectTab.content && isFilled.richText(activeProjectTab.content)}
 													<div class="project-tab-richtext prose prose-lg max-w-none">
-														<PrismicRichText field={video.richText} />
+														<PrismicRichText field={activeProjectTab.content} />
 													</div>
 												{/if}
-											{/each}
+												{#each activeProjectTab.tiktokVideos as video, videoIndex (`tiktok-copy-${video.videoId}-${videoIndex}`)}
+													{#if video.richText && isFilled.richText(video.richText)}
+														<div class="project-tab-richtext prose prose-lg max-w-none">
+															<PrismicRichText field={video.richText} />
+														</div>
+													{/if}
+												{/each}
+											</div>
+										{/if}
 
-											<div class="project-tab-media-overflow"></div>
-										</div>
-									{/key}
+										<div class="project-tab-media-overflow"></div>
+									</div>
+								{/key}
 									{#if activeProjectTab.slices.length}
 										<div class="project-slices prose prose-lg max-w-none">
 											<PortfolioProjectSlices slices={activeProjectTab.slices} {lang} />
 										</div>
 									{/if}
+
 									{#if (!activeProjectTab.content || !isFilled.richText(activeProjectTab.content)) && !activeProjectTab.mediaItems.length && !activeProjectTab.slices.length}
 										<p class="coming-soon">
 											{isPortuguese
@@ -3358,4 +3310,329 @@
 		}
 	}
 
+/* === LAYOUT LADO A LADO (HORIZONTAIS À ESQUERDA + VERTICAIS À DIREITA) === */
+.videos-split-wrapper {
+	display: flex !important;
+	flex-direction: column;
+	justify-content: flex-start !important;
+	gap: 0.75rem !important;
+	width: 100% !important;
+}
+
+.videos-column {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* Remove qualquer trava antiga, mantendo proporção natural */
+.project-tab-video,
+.project-tab-video.portrait-video {
+	max-width: none !important;
+	width: 100% !important;
+}
+
+/* Ajuste para vídeos verticais colapsados (barra superior) */
+.project-tab-video.portrait-video.cropped-video {
+	height: 3.5rem !important;
+	min-height: 3.5rem !important;
+	aspect-ratio: auto !important;
+	width: 100% !important;
+}
+
+.project-tab-video.portrait-video.cropped-video iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 9 / 16;
+	pointer-events: none;
+}
+
+/* CASO 1: Apenas vídeos verticais COM COLAPSO LIGADO */
+.videos-split-wrapper:not(.has-both) .portrait-column {
+	width: 100%;
+	max-width: 20rem;
+	margin-left: auto;
+}
+
+.videos-split-wrapper:not(.has-both) .portrait-column .project-tab-video.portrait-video.main-video {
+	width: 100% !important;
+	aspect-ratio: 9 / 16 !important;
+	height: auto !important;
+}
+
+/* CASO 2: Apenas vídeos verticais SEM COLAPSO (3 lado a lado em tamanho ótimo) */
+.videos-split-wrapper:not(.has-both) .portrait-column:not(:has(.cropped-video)) {
+	max-width: 100% !important;
+	width: 100% !important;
+	margin-left: 0 !important;
+	display: grid !important;
+	grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+	gap: 0.85rem !important;
+}
+
+.videos-split-wrapper:not(.has-both)
+	.portrait-column:not(:has(.cropped-video))
+	.project-tab-video.portrait-video.main-video {
+	width: 100% !important;
+	aspect-ratio: 9 / 16 !important;
+	height: auto !important;
+}
+
+/* IMAGENS: Nunca cortar/dar zoom e manter alinhamento limpo */
+.project-tab-image .peek-image-trigger {
+	margin-inline: 0 !important;
+	width: 100% !important;
+}
+
+.project-tab-image img {
+	width: 100% !important;
+	height: auto !important;
+	object-fit: contain !important;
+}
+
+.project-tab-layout.with-copy .project-tab-media .project-tab-image {
+	width: 100% !important;
+	max-width: none !important;
+	margin: 0 !important;
+}
+
+/* IMAGENS: Quando NÃO há texto ao lado (:not(.with-copy)), aproveita a largura inteira */
+.project-tab-layout:not(.with-copy) .project-tab-media:has(.project-tab-image) {
+	display: grid !important;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)) !important;
+	gap: 1rem !important;
+	width: 100% !important;
+	justify-content: start !important;
+}
+
+/* BORDAS ARREDONDADAS APENAS NA IMAGEM PADRÃO (SEM TOCAR NO ZOOM .is-peeking) */
+.project-tab-image:not(.is-peeking),
+.project-tab-image:not(.is-peeking) .peek-image-trigger,
+.project-tab-image:not(.is-peeking) img {
+	border-radius: 0.75rem !important;
+	overflow: hidden !important;
+}
+
+/* OVERFLOW (abaixo do texto): Força alinhamento 100% à esquerda */
+.project-tab-media-overflow {
+	display: flex !important;
+	flex-direction: column;
+	justify-content: flex-start !important;
+	align-items: flex-start !important;
+	gap: 0.85rem !important;
+	width: 100% !important;
+	margin-left: 0 !important;
+	margin-right: auto !important;
+}
+
+.project-tab-media-overflow > * {
+	margin-left: 0 !important;
+	margin-right: 0 !important;
+}
+
+@media (min-width: 700px) {
+		/* Libera o Rich Text e cria um respiro fixo de 2.5rem antes dos vídeos/imagens à direita */
+	.project-tab-layout.with-copy .project-tab-copy {
+		flex: 1 1 0% !important;
+		width: auto !important;
+		max-width: none !important;
+		min-width: 0 !important;
+		padding-right: 2.5rem !important;
+	}
+
+	.project-tab-layout.with-copy .project-tab-richtext {
+		width: 100% !important;
+		max-width: none !important;
+	}
+
+
+	/* Alinha os itens da coluna de mídia à esquerda (evita imagem menor centralizada sobre imagem maior) */
+	.project-tab-layout.with-copy.with-media .project-tab-media {
+		display: flex !important;
+		flex-direction: column !important;
+		align-items: flex-start !important;
+		gap: 0.85rem !important;
+	}
+
+	/* Quando há apenas IMAGEM (sem vídeos), a coluna abraça o tamanho natural sem box extra */
+	.project-tab-layout.with-copy.with-media .project-tab-media:not(:has(.videos-split-wrapper)) {
+		flex: 0 1 auto !important;
+		width: auto !important;
+		max-width: min(44%, 34rem) !important;
+		margin-left: 2.5rem !important;
+	}
+
+	.project-tab-layout.with-copy.with-media
+		.project-tab-media:not(:has(.videos-split-wrapper))
+		.project-tab-image,
+	.project-tab-layout.with-copy.with-media
+		.project-tab-media:not(:has(.videos-split-wrapper))
+		.peek-image-trigger,
+	.project-tab-layout.with-copy.with-media
+		.project-tab-media:not(:has(.videos-split-wrapper))
+		img {
+		width: auto !important;
+		max-width: 100% !important;
+	}
+
+	/* Quando há VÍDEOS horizontais padrão na coluna direita, mantém 44% */
+	.project-tab-layout.with-copy.with-media .project-tab-media:has(.videos-split-wrapper) {
+		flex: 0 0 auto !important;
+		width: min(44%, 34rem) !important;
+		margin-left: 2.5rem !important;
+	}
+
+	/* Quando há horizontais + verticais lado a lado no topo, expande para 56% */
+	.project-tab-layout.with-copy.with-media.with-side-by-side-videos .project-tab-media {
+		width: min(56%, 46rem) !important;
+	}
+
+	/* Quando há 3 vídeos verticais lado a lado sem colapso, expande para 64% (tamanho grande) */
+	.project-tab-layout.with-copy.with-media.has-portrait-grid .project-tab-media {
+		width: min(64%, 54rem) !important;
+	}
+
+
+	/* OVERFLOW NO DESKTOP: Vence qualquer rule antiga de space-between e cola tudo à esquerda */
+	.project-tab-layout .project-tab-media-overflow {
+		display: flex !important;
+		flex-direction: row !important;
+		flex-wrap: nowrap !important;
+		align-items: flex-start !important;
+		justify-content: flex-start !important;
+		gap: 1rem !important;
+		width: 100% !important;
+		max-width: none !important;
+		margin-left: 0 !important;
+	}
+
+	.project-tab-layout .project-tab-media-overflow > * {
+		margin-left: 0 !important;
+		margin-right: 0 !important;
+	}
+
+	.project-tab-layout .project-tab-media-overflow .project-tab-image,
+	.project-tab-layout .project-tab-media-overflow .project-tab-image.peek-image-container {
+		flex: 0 0 auto !important;
+		width: auto !important;
+		height: 15.5rem !important;
+		min-height: 15.5rem !important;
+		max-height: 15.5rem !important;
+		aspect-ratio: auto !important;
+		display: inline-flex !important;
+		margin: 0 !important;
+	}
+
+	.project-tab-layout .project-tab-media-overflow .project-tab-image .peek-image-trigger {
+		width: auto !important;
+		height: 15.5rem !important;
+		max-height: 15.5rem !important;
+		display: inline-flex !important;
+		padding: 0 !important;
+	}
+
+	.project-tab-layout .project-tab-media-overflow .project-tab-image img {
+		width: auto !important;
+		height: 15.5rem !important;
+		max-height: 15.5rem !important;
+		object-fit: contain !important;
+		display: block !important;
+	}
+
+	.project-tab-layout .project-tab-media-overflow .videos-split-wrapper {
+		flex: 0 1 38rem !important;
+		width: 38rem !important;
+		min-width: 0 !important;
+		max-width: 40rem !important;
+		margin: 0 !important;
+	}
+
+
+	.project-tab-media-overflow .project-tab-image,
+	.project-tab-media-overflow .project-tab-image.peek-image-container {
+		flex: 0 0 auto !important;
+		width: auto !important;
+		height: 15.5rem !important;
+		min-height: 15.5rem !important;
+		max-height: 15.5rem !important;
+		aspect-ratio: auto !important;
+		display: inline-flex !important;
+		margin: 0 !important;
+	}
+
+	.project-tab-media-overflow .project-tab-image .peek-image-trigger {
+		width: auto !important;
+		height: 15.5rem !important;
+		max-height: 15.5rem !important;
+		display: inline-flex !important;
+		padding: 0 !important;
+	}
+
+	.project-tab-media-overflow .project-tab-image img {
+		width: auto !important;
+		height: 15.5rem !important;
+		max-height: 15.5rem !important;
+		object-fit: contain !important;
+		display: block !important;
+	}
+
+	.project-tab-media-overflow .videos-split-wrapper {
+		flex: 0 1 40rem !important;
+		width: 40rem !important;
+		min-width: 0 !important;
+		max-width: 42rem !important;
+		margin: 0 !important;
+	}
+	/* Coloca os vídeos horizontais à esquerda e os verticais (TikTok/Shorts) ao lado direito */
+	.videos-split-wrapper.has-both {
+		display: flex !important;
+		flex-direction: row !important;
+		flex-wrap: nowrap !important;
+		align-items: stretch !important;
+		justify-content: flex-start !important;
+		margin: 0 !important;
+	}
+
+	/* Coluna Esquerda (Horizontais) */
+	.videos-split-wrapper.has-both .horizontal-column {
+		flex: 1 1 0% !important;
+		min-width: 0 !important;
+		margin: 0 !important;
+	}
+
+	/* Coluna Direita (Verticais) */
+	.videos-split-wrapper.has-both .portrait-column {
+		flex: 0 0 28% !important;
+		max-width: 14.5rem !important;
+		margin: 0 !important;
+	}
+
+	/* O vídeo vertical principal acompanha exatamente a altura da coluna horizontal */
+	.videos-split-wrapper.has-both .portrait-column .project-tab-video.portrait-video.main-video {
+		flex: 1 1 0 !important;
+		min-height: 0 !important;
+		height: auto !important;
+		width: 100% !important;
+		aspect-ratio: auto !important;
+	}
+	/* Faz a caixa do Rich Text abraçar exatamente a altura do texto, sem esticar nem sobrar margem embaixo */
+	.project-tab-layout.with-copy {
+		align-items: flex-start !important;
+	}
+
+	.project-tab-layout.with-copy .project-tab-copy {
+		height: fit-content !important;
+	}
+
+	.project-tab-layout.with-copy .project-tab-richtext > :last-child,
+	.project-tab-layout.with-copy .project-tab-richtext ul:last-child > li:last-child {
+		margin-bottom: 0 !important;
+		padding-bottom: 0 !important;
+	}
+
+}
 </style>

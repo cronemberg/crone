@@ -54,13 +54,6 @@
 								"placeholder": "Outcome"
 							}
 						},
-						"tab_label_pt": {
-							"type": "Text",
-							"config": {
-								"label": "Tab Label (Portuguese)",
-								"placeholder": "Resultado"
-							}
-						},
 						"content": {
 							"type": "StructuredText",
 							"config": {
@@ -78,93 +71,35 @@
 								"placeholder": "Write the order like (image1..image5, video1..video5, tiktok1..tiktok3)"
 							}
 						},
-						"image": {
-							"type": "Image",
+						"images": {
+							"type": "StructuredText",
 							"config": {
-								"label": "Image 1",
-								"constraint": {},
-								"thumbnails": []
+								"label": "Images",
+								"placeholder": "",
+								"allowTargetBlank": false,
+								"multi": "image,paragraph"
 							}
 						},
-						"image_2": {
-							"type": "Image",
-							"config": {
-								"label": "Image 2",
-								"constraint": {},
-								"thumbnails": []
-							}
-						},
-						"image_3": {
-							"type": "Image",
-							"config": {
-								"label": "Image 3",
-								"constraint": {},
-								"thumbnails": []
-							}
-						},
-						"image_4": {
-							"type": "Image",
-							"config": {
-								"label": "Image 4",
-								"constraint": {},
-								"thumbnails": []
-							}
-						},
-						"image_5": {
-							"type": "Image",
-							"config": {
-								"label": "Image 5",
-								"constraint": {},
-								"thumbnails": []
-							}
-						},
-						"video_url": {
+						"videos": {
 							"type": "Link",
 							"config": {
-								"label": "Video 1 URL (YouTube or Vimeo)",
-								"placeholder": "Paste a YouTube or Vimeo URL.",
-								"allowTargetBlank": true,
-								"select": null
-							}
-						},
-						"video_url_2": {
-							"type": "Link",
-							"config": {
-								"label": "Video 2 URL (YouTube or Vimeo)",
-								"placeholder": "Paste a YouTube or Vimeo URL.",
-								"allowTargetBlank": true,
-								"select": null
-							}
-						},
-						"video_url_3": {
-							"type": "Link",
-							"config": {
-								"label": "Video 3 URL (YouTube or Vimeo)",
-								"placeholder": "Paste a YouTube or Vimeo URL.",
-								"allowTargetBlank": true,
-								"select": null
-							}
-						},
-						"video_url_4": {
-							"type": "Link",
-							"config": {
-								"label": "Video 4 URL (YouTube or Vimeo)",
+								"label": "Videos",
 								"placeholder": "",
 								"select": null,
 								"allowTargetBlank": true,
 								"allowText": false,
-								"repeat": false
+								"repeat": true
 							}
 						},
-						"video_url_5": {
+						"tiktoks": {
 							"type": "Link",
 							"config": {
-								"label": "Video 5 URL (YouTube or Vimeo)",
+								"label": "Tiktoks",
 								"placeholder": "",
 								"select": null,
 								"allowTargetBlank": true,
 								"allowText": false,
-								"repeat": false
+								"repeat": true
 							}
 						},
 						"collapse_other_videos": {
@@ -174,147 +109,6 @@
 								"placeholder_false": "false",
 								"placeholder_true": "true",
 								"default_value": false
-							}
-						},
-						"tiktok_username_1": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 1 — Username",
-								"placeholder": "@username"
-							}
-						},
-						"tiktok_video_id_1": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 1 — Video ID",
-								"placeholder": "Numeric ID from the TikTok video URL"
-							}
-						},
-						"title_tiktok_1": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 1 — Title",
-								"placeholder": ""
-							}
-						},
-						"richtext_for_tiktok_1": {
-							"type": "StructuredText",
-							"config": {
-								"label": "TikTok 1 — Text",
-								"placeholder": "",
-								"allowTargetBlank": true,
-								"multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
-							}
-						},
-						"thumbnail_override_tiktok_1": {
-							"type": "Image",
-							"config": {
-								"label": "TikTok 1 — Placeholder image",
-								"constraint": {},
-								"thumbnails": []
-							}
-						},
-						"caption_tiktok_1": {
-							"type": "StructuredText",
-							"config": {
-								"label": "TikTok 1 — Caption",
-								"placeholder": "",
-								"allowTargetBlank": true,
-								"single": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
-							}
-						},
-						"tiktok_username_2": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 2 — Username",
-								"placeholder": "@username"
-							}
-						},
-						"tiktok_video_id_2": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 2 — Video ID",
-								"placeholder": "Numeric ID from the TikTok video URL"
-							}
-						},
-						"title_tiktok_2": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 2 — Title",
-								"placeholder": ""
-							}
-						},
-						"richtext_for_tiktok_2": {
-							"type": "StructuredText",
-							"config": {
-								"label": "TikTok 2 — Text",
-								"placeholder": "",
-								"allowTargetBlank": true,
-								"multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
-							}
-						},
-						"thumbnail_override_tiktok_2": {
-							"type": "Image",
-							"config": {
-								"label": "TikTok 2 — Placeholder image",
-								"constraint": {},
-								"thumbnails": []
-							}
-						},
-						"caption_tiktok_2": {
-							"type": "StructuredText",
-							"config": {
-								"label": "TikTok 2 — Caption",
-								"placeholder": "",
-								"allowTargetBlank": true,
-								"single": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
-							}
-						},
-						"tiktok_username_3": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 3 — Username",
-								"placeholder": "@username"
-							}
-						},
-						"tiktok_video_id_3": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 3 — Video ID",
-								"placeholder": "Numeric ID from the TikTok video URL"
-							}
-						},
-						"title_tiktok_3": {
-							"type": "Text",
-							"config": {
-								"label": "TikTok 3 — Title",
-								"placeholder": ""
-							}
-						},
-						"richtext_for_tiktok_3": {
-							"type": "StructuredText",
-							"config": {
-								"label": "TikTok 3 — Text",
-								"placeholder": "",
-								"allowTargetBlank": true,
-								"multi": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
-							}
-						},
-						"thumbnail_override_tiktok_3": {
-							"type": "Image",
-							"config": {
-								"label": "TikTok 3 — Placeholder image",
-								"constraint": {},
-								"thumbnails": []
-							}
-						},
-						"caption_tiktok_3": {
-							"type": "StructuredText",
-							"config": {
-								"label": "TikTok 3 — Caption",
-								"placeholder": "",
-								"allowTargetBlank": true,
-								"single": "paragraph,preformatted,heading1,heading2,heading3,heading4,heading5,heading6,strong,em,hyperlink,image,embed,list-item,o-list-item,rtl"
 							}
 						}
 					}
