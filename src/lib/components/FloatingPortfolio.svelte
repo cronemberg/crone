@@ -123,6 +123,21 @@
 	let inlineModelBackStyle = '';
 	let desktopObjectTargets: { item: SceneItem; style: string }[] = [];
 	let updateSceneLayout: (selectedItem: SceneItem | null, items: SceneItem[]) => void = () => {};
+	let prevPeekImageKey: string | null = null;
+	let closingPeekImageKey: string | null = null;
+	let closingPeekTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$: if (peekImageKey !== prevPeekImageKey) {
+		closingPeekImageKey = prevPeekImageKey;
+		prevPeekImageKey = peekImageKey;
+		clearTimeout(closingPeekTimer);
+		if (closingPeekImageKey) {
+			closingPeekTimer = setTimeout(() => {
+				closingPeekImageKey = null;
+			}, 320);
+		}
+	}
+
 
 	$: isPortuguese = lang === 'pt-br';
 	$: sceneItems = getPortfolioSceneItems(variant);
@@ -979,15 +994,15 @@
 		frame = requestAnimationFrame(recalculate);
 	}
 
-		function syncOverflowItemAspect(element: HTMLElement) {
+	function syncOverflowItemAspect(element: HTMLElement) {
 		const trigger = element.querySelector<HTMLElement>('.peek-image-trigger');
 		const img = element.querySelector<HTMLImageElement>('img');
 		if (!trigger || !img) return;
 
 		if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
 			const exactWidth = `${(img.naturalWidth / img.naturalHeight) * 15.5}rem`;
-			element.style.width = exactWidth;
-			trigger.style.width = exactWidth;
+			if (element.style.width !== exactWidth) element.style.width = exactWidth;
+			if (trigger.style.width !== exactWidth) trigger.style.width = exactWidth;
 		} else {
 			img.addEventListener('load', scheduleRecalculate, { once: true });
 		}
@@ -1029,6 +1044,18 @@
 		});
 	}
 
+	const styleGuard = new MutationObserver(() => {
+		if (window.innerWidth < 700) return;
+		for (const child of Array.from(overflowContainer.children) as HTMLElement[]) {
+			syncOverflowItemAspect(child);
+		}
+	});
+	styleGuard.observe(overflowContainer, {
+		subtree: true,
+		attributes: true,
+		attributeFilter: ['style']
+	});
+
 	const observer = new ResizeObserver(scheduleRecalculate);
 	observer.observe(node);
 	observer.observe(richText);
@@ -1043,6 +1070,7 @@
 		},
 		destroy() {
 			cancelAnimationFrame(frame);
+			styleGuard.disconnect();
 			observer.disconnect();
 			window.removeEventListener('resize', scheduleRecalculate);
 		}
@@ -1904,6 +1932,7 @@
 															<figure
 																class="project-tab-image peek-image-container"
 																class:is-peeking={isPeeking}
+																class:is-closing-peek={closingPeekImageKey === imagePeekKey}
 																style={peekStyles[imagePeekKey]}
 															>
 																<button
@@ -2776,16 +2805,18 @@
 	max-width: 100%;
 	max-height: 20rem;
 	}
-	.project-tab-image:not(.is-peeking),
-	.project-tab-image:not(.is-peeking) .peek-image-trigger,
-	.project-tab-image:not(.is-peeking) img {
-	border-radius: 0.75rem;
-	overflow: hidden;
+	.project-tab-image,
+	.project-tab-image .peek-image-trigger {
+		overflow: visible;
 	}
+
+	.project-tab-image img {
+		border-radius: 0.75rem;
+	}
+
 	.peek-image-container {
-	position: relative;
-	z-index: 1;
-	transition: z-index 0s linear 320ms;
+		position: relative;
+		z-index: 1;
 	}
 	.peek-image-trigger {
 	display: block;
@@ -2814,9 +2845,12 @@
 	outline: 2px solid #b7791f;
 	outline-offset: 3px;
 	}
+	.peek-image-container.is-closing-peek {
+		z-index: 40;
+	}
+
 	.peek-image-container.is-peeking {
-	z-index: 40;
-	transition: z-index 0s linear 0s;
+		z-index: 50;
 	}
 	.peek-image-container.is-peeking .peek-image-trigger {
 	cursor: zoom-out;
@@ -3103,12 +3137,17 @@
 	.project-tab-media-overflow .project-tab-image.peek-image-container {
 		flex: 0 0 auto;
 		display: block;
-		width: auto;
+		width: max-content;
 		height: auto;
 		min-height: 0;
 		max-height: none;
 		margin: 0;
 	}
+		.project-tab-media-overflow .project-tab-image figcaption {
+		width: 0;
+		min-width: 100%;
+	}
+
 
 	.project-tab-media-overflow .project-tab-image .peek-image-trigger {
 		display: block;
