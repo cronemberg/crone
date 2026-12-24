@@ -3085,6 +3085,10 @@
 	width: min(44%, 34rem);
 	margin-left: 2.5rem;
 	}
+	.project-tab-layout.with-copy.with-media
+		.project-tab-media:has(.videos-split-wrapper:not(.has-both)):has(.portrait-video:only-child) {
+		width: min(26%, 17.5rem);
+	}
 	.project-tab-layout.with-copy.with-media.with-side-by-side-videos .project-tab-media {
 	width: min(56%, 46rem);
 	}
