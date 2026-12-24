@@ -289,7 +289,7 @@
 		};
 	}
 
-		type MediaRenderBlock =
+	type MediaRenderBlock =
 		| { key: string; kind: 'image'; item: Extract<ProjectTabMediaItem, { kind: 'image' }> }
 		| {
 				key: string;
@@ -350,8 +350,11 @@
 			pendingTiktokFetches.add(video.videoId);
 			const cleanUser = video.username.replace(/^@/, '');
 			const fallbackUrl = cleanUser
-				? `https://tiktok.com{encodeURIComponent(cleanUser)}/video/${encodeURIComponent(video.videoId)}`
-				: `https://tiktok.com{encodeURIComponent(video.videoId)}`;
+					? 'https://tiktok.com@' +
+						encodeURIComponent(cleanUser) +
+						'/video/' +
+						encodeURIComponent(video.videoId)
+					: 'https://tiktok.com' + encodeURIComponent(video.videoId);
 			const targetUrl = video.originalUrl || fallbackUrl;
 
 			try {

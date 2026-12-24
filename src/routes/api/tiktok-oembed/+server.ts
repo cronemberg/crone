@@ -37,7 +37,7 @@ function extractCoverFromHtml(html: string): { coverUrl: string; title: string }
 }
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
-	// MODO 1: Proxy da imagem da CDN do TikTok (evita bloqueio 403 / hotlink no localhost e produção)
+	// MODO 1: Proxy da imagem da CDN do TikTok (evita bloqueio 403 / hotlink)
 	const imageUrl = url.searchParams.get('image');
 	if (imageUrl) {
 		try {
@@ -45,7 +45,9 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 			const isAllowedHost =
 				parsed.hostname.endsWith('tiktokcdn.com') ||
 				parsed.hostname.endsWith('tiktokcdn-us.com') ||
+				parsed.hostname.endsWith('tiktokv.com') ||
 				parsed.hostname.endsWith('muscdn.com') ||
+				parsed.hostname.endsWith('ibytedtos.com') ||
 				parsed.hostname.endsWith('byteoversea.com');
 
 			if (!isAllowedHost) {
@@ -55,7 +57,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 			const imgRes = await fetch(parsed.toString(), {
 				headers: {
 					'User-Agent': BROWSER_HEADERS['User-Agent'],
-					Referer: 'https://www.tiktok.com/'
+					Referer: 'https://tiktok.com'
 				}
 			});
 
@@ -86,7 +88,6 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 	try {
 		let canonicalUrl = videoUrl;
 
-		// Resolve redirecionamentos se for link curto (vm.tiktok.com / https://tiktok.com)
 		if (/\/\/(vm|vt)\.tiktok\.com/i.test(videoUrl)) {
 			const redirectRes = await fetch(videoUrl, {
 				headers: BROWSER_HEADERS,
@@ -103,7 +104,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 		let authorName = '';
 
 		// Tentativa A: oEmbed oficial do TikTok
-		const oembedUrl = `https://tiktok.com{encodeURIComponent(canonicalUrl)}`;
+		const oembedUrl = 'https://tiktok.com' + encodeURIComponent(canonicalUrl);
 		const oembedRes = await fetch(oembedUrl, { headers: BROWSER_HEADERS });
 
 		if (oembedRes.ok) {
@@ -114,7 +115,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 			authorName = data.author_name ?? '';
 		}
 
-		// Tentativa B (fallback definitivo): extrai og:image / cover direto da página do vídeo
+		// Tentativa B (fallback): extrai og:image / cover direto da página do vídeo
 		if (!rawThumbnail) {
 			const pageRes = await fetch(canonicalUrl, { headers: BROWSER_HEADERS });
 			if (pageRes.ok) {
@@ -126,7 +127,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 		}
 
 		const proxiedThumbnail = rawThumbnail
-			? `/api/tiktok-oembed?image=${encodeURIComponent(rawThumbnail)}`
+			? '/api/tiktok-oembed?image=' + encodeURIComponent(rawThumbnail)
 			: '';
 
 		return Response.json(

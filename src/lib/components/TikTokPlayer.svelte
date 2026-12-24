@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 
 	export let videoId = '';
 	export let username = '';
@@ -8,31 +8,38 @@
 
 	let isEmbedded = false;
 	let fetchedThumb = '';
+	let lastFetchedUrl = '';
+	let thumbFailed = false;
 
 	$: safeVideoId = /^\d+$/.test(videoId) ? videoId : '';
 	$: safeUsername = username.replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '');
 	$: videoUrl = safeVideoId
-		? `https://www.tiktok.com/${safeUsername ? `@${safeUsername}/` : ''}video/${safeVideoId}`
+		? 'https://tiktok.com' +
+			(safeUsername ? '@' + safeUsername + '/' : '') +
+			'video/' +
+			safeVideoId
 		: '';
-	$: activeThumb = thumbnailUrl || fetchedThumb;
+	$: activeThumb = !thumbFailed ? thumbnailUrl || fetchedThumb : '';
 
-	onMount(async () => {
-		if (!thumbnailUrl && videoUrl) {
-			try {
-				const res = await fetch(
-					`https://tiktok.com{encodeURIComponent(videoUrl)}`
-				);
-				if (res.ok) {
-					const data = await res.json();
-					if (data?.thumbnail_url) {
-						fetchedThumb = data.thumbnail_url;
-					}
-				}
-			} catch {
-				// Mantém o fundo escuro caso o navegador bloqueie a requisição externa
+	$: if (typeof window !== 'undefined' && !thumbnailUrl && videoUrl && videoUrl !== lastFetchedUrl) {
+		lastFetchedUrl = videoUrl;
+		thumbFailed = false;
+		fetchThumbnail(videoUrl);
+	}
+
+	async function fetchThumbnail(targetUrl: string) {
+		try {
+			const res = await fetch('/api/tiktok-oembed?url=' + encodeURIComponent(targetUrl));
+			if (!res.ok) return;
+
+			const data = await res.json();
+			if (data?.thumbnail_url && targetUrl === lastFetchedUrl) {
+				fetchedThumb = data.thumbnail_url;
 			}
+		} catch {
+			// Mantém o fundo escuro caso falhe
 		}
-	});
+	}
 
 	async function loadTikTokEmbed() {
 		if (isEmbedded || !safeVideoId) return;
@@ -45,7 +52,7 @@
 
 		const script = document.createElement('script');
 		script.id = 'tiktok-embed-script';
-		script.src = 'https://www.tiktok.com/embed.js';
+		script.src = 'https://tiktok.com';
 		script.async = true;
 		document.body.appendChild(script);
 	}
@@ -72,7 +79,14 @@
 				on:click={loadTikTokEmbed}
 			>
 				{#if activeThumb}
-					<img src={activeThumb} alt="" data-no-image-zoom />
+					<img
+						src={activeThumb}
+						alt=""
+						data-no-image-zoom
+						on:error={() => {
+							thumbFailed = true;
+						}}
+					/>
 				{:else}
 					<span class="tiktok-brand" aria-hidden="true">TikTok</span>
 				{/if}
