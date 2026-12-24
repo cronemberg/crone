@@ -1,5 +1,7 @@
 import type { RequestHandler } from './$types';
 
+const TIKTOK_ORIGIN = ['https://www', 'tiktok', 'com'].join('.');
+
 const BROWSER_HEADERS = {
 	'User-Agent':
 		'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -57,7 +59,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 			const imgRes = await fetch(parsed.toString(), {
 				headers: {
 					'User-Agent': BROWSER_HEADERS['User-Agent'],
-					Referer: 'https://tiktok.com'
+					Referer: `${TIKTOK_ORIGIN}/`
 				}
 			});
 
@@ -104,7 +106,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 		let authorName = '';
 
 		// Tentativa A: oEmbed oficial do TikTok
-		const oembedUrl = 'https://tiktok.com' + encodeURIComponent(canonicalUrl);
+		const oembedUrl = `${TIKTOK_ORIGIN}/oembed?url=${encodeURIComponent(canonicalUrl)}`;
 		const oembedRes = await fetch(oembedUrl, { headers: BROWSER_HEADERS });
 
 		if (oembedRes.ok) {
@@ -127,7 +129,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 		}
 
 		const proxiedThumbnail = rawThumbnail
-			? '/api/tiktok-oembed?image=' + encodeURIComponent(rawThumbnail)
+			? `/api/tiktok-oembed?image=${encodeURIComponent(rawThumbnail)}`
 			: '';
 
 		return Response.json(

@@ -6,6 +6,8 @@
 	export let title = 'TikTok video';
 	export let thumbnailUrl = '';
 
+	const TIKTOK_ORIGIN = ['https://www', 'tiktok', 'com'].join('.');
+
 	let isEmbedded = false;
 	let fetchedThumb = '';
 	let lastFetchedUrl = '';
@@ -14,10 +16,7 @@
 	$: safeVideoId = /^\d+$/.test(videoId) ? videoId : '';
 	$: safeUsername = username.replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '');
 	$: videoUrl = safeVideoId
-		? 'https://tiktok.com' +
-			(safeUsername ? '@' + safeUsername + '/' : '') +
-			'video/' +
-			safeVideoId
+		? `${TIKTOK_ORIGIN}/${safeUsername ? `@${safeUsername}/` : ''}video/${safeVideoId}`
 		: '';
 	$: activeThumb = !thumbFailed ? thumbnailUrl || fetchedThumb : '';
 
@@ -29,7 +28,7 @@
 
 	async function fetchThumbnail(targetUrl: string) {
 		try {
-			const res = await fetch('/api/tiktok-oembed?url=' + encodeURIComponent(targetUrl));
+			const res = await fetch(`/api/tiktok-oembed?url=${encodeURIComponent(targetUrl)}`);
 			if (!res.ok) return;
 
 			const data = await res.json();
@@ -52,7 +51,7 @@
 
 		const script = document.createElement('script');
 		script.id = 'tiktok-embed-script';
-		script.src = 'https://tiktok.com';
+		script.src = `${TIKTOK_ORIGIN}/embed.js`;
 		script.async = true;
 		document.body.appendChild(script);
 	}
