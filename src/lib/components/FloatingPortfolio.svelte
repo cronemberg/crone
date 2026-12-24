@@ -1009,6 +1009,10 @@
 	}
 
 	function recalculate() {
+		overflowContainer!.style.position = '';
+		overflowContainer!.style.top = '';
+		overflowContainer!.style.marginBottom = '';
+
 		for (const { element, parent } of entries) {
 			if (element.parentElement !== parent) parent.appendChild(element);
 			element.style.width = '';
@@ -1021,7 +1025,8 @@
 
 		if (window.innerWidth < 700) return;
 
-		const nodeTop = node.getBoundingClientRect().top;
+		const nodeRect = node.getBoundingClientRect();
+		const nodeTop = nodeRect.top;
 		const textBottom = richText!.getBoundingClientRect().bottom - nodeTop;
 		let overflowStarted = false;
 
@@ -1042,6 +1047,28 @@
 				syncOverflowItemAspect(element);
 			}
 		});
+
+		const overflowChildren = Array.from(overflowContainer!.children) as HTMLElement[];
+		if (overflowChildren.length > 0) {
+			const mediaRect = mediaContainer!.getBoundingClientRect();
+			const mediaBottom = mediaRect.bottom - nodeTop;
+			const extraMediaHeight = mediaBottom - textBottom;
+
+			if (extraMediaHeight > 4 && mediaRect.width > 0) {
+				const gapPx = parseFloat(getComputedStyle(overflowContainer!).columnGap || '16') || 16;
+				const usedWidth = overflowChildren.reduce(
+					(total, child, idx) => total + child.getBoundingClientRect().width + (idx > 0 ? gapPx : 0),
+					0
+				);
+				const availableLeftWidth = mediaRect.left - nodeRect.left - 24;
+
+				if (usedWidth <= availableLeftWidth) {
+					overflowContainer!.style.position = 'relative';
+					overflowContainer!.style.top = `-${extraMediaHeight}px`;
+					overflowContainer!.style.marginBottom = `-${extraMediaHeight}px`;
+				}
+			}
+		}
 	}
 
 	const styleGuard = new MutationObserver(() => {
@@ -1076,7 +1103,6 @@
 		}
 	};
 }
-
 
 	onMount(() => {
 		let renderer: THREE.WebGLRenderer | undefined;
